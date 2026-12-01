@@ -3,9 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Sparkles, Flame, Bookmark, ArrowUpRight, Star } from 'lucide-react';
+import { Sparkles, Flame, Bookmark, ArrowUpRight, Trophy, Layers } from 'lucide-react';
 import type { ProjectItem } from '@/lib/sample-data';
-import { getStoredUser, apiToggleVote, apiGetVote } from '@/lib/api-client';
+import { getStoredUser, apiToggleVote, apiGetVote, openFakeGoogleAuthModal } from '@/lib/api-client';
 
 interface MobileProjectCardProps {
   project: ProjectItem;
@@ -61,7 +61,7 @@ export function MobileProjectCard({ project, rank, featured }: MobileProjectCard
     e.stopPropagation();
     const user = getStoredUser();
     if (!user) {
-      router.push('/auth/signup');
+      openFakeGoogleAuthModal(`vote on ${project.title}`);
       return;
     }
 
@@ -112,7 +112,18 @@ export function MobileProjectCard({ project, rank, featured }: MobileProjectCard
 
           {/* Top Left Badge */}
           <div className="absolute top-2 left-2 flex items-center gap-1 z-10">
-            {isRabinjaBrand ? (
+            {project.award_title ? (
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/90 backdrop-blur-md border text-[9px] font-mono font-bold ${
+                project.rank === 1
+                  ? 'border-amber-400/80 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.45)]'
+                  : project.rank === 2
+                  ? 'border-cyan-400/70 text-cyan-300 shadow-[0_0_10px_rgba(0,212,255,0.35)]'
+                  : 'border-emerald-400/60 text-emerald-300'
+              }`}>
+                <Trophy size={9} />
+                <span>{project.rank && project.rank <= 3 ? `#${project.rank} WINNER` : 'FINALIST'}</span>
+              </span>
+            ) : isRabinjaBrand ? (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/90 backdrop-blur-md border border-cyan-400/60 text-[9px] font-mono font-bold text-cyan-300 shadow-[0_0_10px_rgba(0,212,255,0.4)]">
                 <Sparkles size={9} className="text-cyan-400" />
                 <span>ORIGINAL</span>
@@ -158,6 +169,12 @@ export function MobileProjectCard({ project, rank, featured }: MobileProjectCard
             <p className="text-[11px] text-zinc-400 line-clamp-2 mt-1 leading-relaxed">
               {project.subtitle || project.description}
             </p>
+            {project.round_submissions && project.round_submissions.length > 0 && (
+              <div className="mt-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/30 text-[9px] font-mono text-cyan-300">
+                <Layers size={9} />
+                <span>R1–R{project.round_submissions.length} Submissions</span>
+              </div>
+            )}
           </div>
 
           {/* Metrics Footer (Real Community Votes, Zero Fake Counts) */}

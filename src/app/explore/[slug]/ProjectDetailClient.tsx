@@ -4,13 +4,15 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   TrendingUp, MessageSquare, ExternalLink,
-  Play, ChevronLeft, Share2, Bookmark, Flag, Sparkles,
-  Trophy, Users, Layers, ArrowRight, ThumbsUp,
-  CheckCircle2, User, Star, Send, ShieldAlert, LogIn, UserPlus, Landmark, Heart
+  Play, ChevronLeft, Share2, Sparkles,
+  Trophy, Layers, Award,
+  CheckCircle2, Star, Landmark, Heart, Video, FileText
 } from 'lucide-react';
-import { RABINJA_PROJECTS, type ProjectItem } from '@/lib/sample-data';
+import { ALL_SHOWCASE_PROJECTS, type ProjectItem } from '@/lib/sample-data';
 import {
   getStoredUser,
+  openFakeGoogleAuthModal,
+  apiFetchProjects,
   apiGetVote,
   apiToggleVote,
   apiGetRatings,
@@ -26,7 +28,7 @@ import { ShareProjexModal } from '@/components/share/ShareProjexModal';
 import { GovtShowcaseModal } from '@/components/verification/GovtShowcaseModal';
 import { SupportProjectModal } from '@/components/support/SupportProjectModal';
 
-type Tab = 'overview' | 'rate' | 'discussions' | 'comments';
+type Tab = 'overview' | 'rounds' | 'rate' | 'discussions' | 'comments';
 
 export function ProjectDetailClient({ slug }: { slug: string }) {
   const [tab, setTab] = useState<Tab>('overview');
@@ -62,10 +64,18 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
   const [commentText, setCommentText] = useState('');
   const [commentSubmitting, setCommentSubmitting] = useState(false);
 
-  // Auth prompt modal state
-  const [authPromptAction, setAuthPromptAction] = useState<string | null>(null);
+  const [project, setProject] = useState<ProjectItem | undefined>(() =>
+    ALL_SHOWCASE_PROJECTS.find((p) => p.slug === slug || p.id === slug)
+  );
 
-  const project = RABINJA_PROJECTS.find((p) => p.slug === slug || p.id === slug);
+  useEffect(() => {
+    const foundStatic = ALL_SHOWCASE_PROJECTS.find((p) => p.slug === slug || p.id === slug);
+    if (foundStatic) return;
+    apiFetchProjects().then((all) => {
+      const foundDynamic = all.find((p) => p.slug === slug || p.id === slug);
+      if (foundDynamic) setProject(foundDynamic);
+    });
+  }, [slug]);
 
   // Sync auth state
   useEffect(() => {
@@ -124,7 +134,7 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
 
   const handleVoteClick = async () => {
     if (!user) {
-      setAuthPromptAction('vote on this project');
+      openFakeGoogleAuthModal('vote on this project');
       return;
     }
     setVotingLoading(true);
@@ -142,7 +152,7 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
   const handleRatingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      setAuthPromptAction('rate this innovation');
+      openFakeGoogleAuthModal('rate this innovation');
       return;
     }
     setRatingSubmitting(true);
@@ -170,7 +180,7 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
   const handleDiscussionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      setAuthPromptAction('start a technical discussion');
+      openFakeGoogleAuthModal('start a technical discussion');
       return;
     }
     if (!discTitle.trim() || !discBody.trim()) return;
@@ -200,7 +210,7 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
-      setAuthPromptAction('leave a comment');
+      openFakeGoogleAuthModal('leave a comment');
       return;
     }
     if (!commentText.trim()) return;
@@ -223,8 +233,10 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
     }
   };
 
+  const hasRounds = Boolean(project.round_submissions && project.round_submissions.length > 0);
   const TABS: { key: Tab; label: string; count?: number }[] = [
     { key: 'overview',    label: 'Overview' },
+    ...(hasRounds ? [{ key: 'rounds' as Tab, label: 'Round Submissions', count: project.round_submissions?.length }] : []),
     { key: 'rate',        label: 'Community Ratings', count: totalRatings },
     { key: 'discussions', label: 'Discussions',       count: discussions.length },
     { key: 'comments',    label: 'Comments',          count: comments.length },
@@ -253,15 +265,33 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
             {/* Left: Title & Meta */}
             <div className="lg:col-span-2">
-              {/* Special Category Emblem for RABINJA Brand */}
+              {/* Special Category Emblem for RABINJA Brand / Rabinjathon Winners */}
               <div className="flex flex-wrap items-center gap-2 mb-4">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/50 text-[11px] font-mono font-bold text-cyan-300 uppercase tracking-widest shadow-[0_0_15px_rgba(0,212,255,0.2)]">
-                  <Sparkles size={12} className="text-cyan-400" />
-                  RABINJA ORIGINAL // BRAND PART
-                </span>
+                {project.award_title ? (
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-mono font-bold uppercase tracking-widest ${
+                    project.rank === 1
+                      ? 'bg-amber-500/15 border-amber-400/70 text-amber-300 shadow-[0_0_20px_rgba(245,158,11,0.3)]'
+                      : project.rank === 2
+                      ? 'bg-cyan-500/15 border-cyan-400/70 text-cyan-300 shadow-[0_0_16px_rgba(0,212,255,0.25)]'
+                      : 'bg-emerald-500/15 border-emerald-400/60 text-emerald-300'
+                  }`}>
+                    <Trophy size={12} />
+                    {project.award_title}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/50 text-[11px] font-mono font-bold text-cyan-300 uppercase tracking-widest shadow-[0_0_15px_rgba(0,212,255,0.2)]">
+                    <Sparkles size={12} className="text-cyan-400" />
+                    RABINJA ORIGINAL // BRAND PART
+                  </span>
+                )}
                 <span className="badge badge-purple text-xs">
                   {project.brand_category}
                 </span>
+                {project.nex_score && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-xs font-mono font-bold text-amber-300">
+                    Jury Score: {project.nex_score}/100
+                  </span>
+                )}
               </div>
 
               <h1 className="font-display text-3xl md:text-5xl font-extrabold text-white mb-3 tracking-tight">
@@ -383,7 +413,7 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
                   <button
                     onClick={() => {
                       if (!user) {
-                        setAuthPromptAction('manage this innovation as owner');
+                        openFakeGoogleAuthModal('manage this innovation as owner');
                       } else {
                         setGovtModalOpen(true);
                       }
@@ -446,6 +476,38 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
                 </p>
               </div>
 
+              {project.round_submissions && project.round_submissions.length > 0 && (
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#05070E] border border-cyan-500/30 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+                      <Video size={16} className="text-cyan-400" />
+                      <span>Rabinjathon Round-Wise Submissions</span>
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setTab('rounds')}
+                      className="text-xs font-mono text-cyan-400 hover:underline font-bold"
+                    >
+                      View Full Breakdown →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {project.round_submissions.map((rnd) => (
+                      <div key={rnd.roundNumber} className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-mono">
+                          <span className="text-cyan-400 font-bold">ROUND {rnd.roundNumber}</span>
+                          {rnd.score !== undefined && (
+                            <span className="text-amber-300 font-bold">{rnd.score}/{rnd.maxScore}</span>
+                          )}
+                        </div>
+                        <div className="text-xs font-bold text-white line-clamp-1">{rnd.submissionType}</div>
+                        <div className="text-[10px] font-mono text-zinc-400">{rnd.durationOrFormat}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <h3 className="font-display text-base font-bold text-white mb-3 flex items-center gap-2">
                   <Layers size={16} className="text-cyan-400" />
@@ -480,15 +542,26 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
                 <div className="flex items-center gap-2 mb-3">
                   <div className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
                   <span className="text-[10px] font-mono text-cyan-400 font-bold uppercase tracking-widest">
-                    RABINJA BRAND PART
+                    {project.award_title ? 'RABINJATHON PRIME 1.0' : 'RABINJA BRAND PART'}
                   </span>
                 </div>
                 <h4 className="text-sm font-bold text-white mb-1">
-                  Official Ecosystem Innovation
+                  {project.award_title ? project.award_title : 'Official Ecosystem Innovation'}
                 </h4>
                 <p className="text-xs text-zinc-400 leading-relaxed mb-4">
-                  This project is engineered by RABINJA LABS as a core piece of the RABINJA ecosystem. All feedback, community ratings, and architectural discussions feed directly into development.
+                  {project.award_title
+                    ? 'Verified Rabinjathon: Prime Edition 1.0 project with round-by-round prototype submissions and jury scoring.'
+                    : 'This project is engineered by RABINJA LABS as a core piece of the RABINJA ecosystem. All feedback, community ratings, and architectural discussions feed directly into development.'}
                 </p>
+                {project.event_id === 'evt-rabinjathon-prime-1' && (
+                  <Link
+                    href="/certificates"
+                    className="mb-3 w-full py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-300 hover:text-white text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Award size={14} />
+                    <span>Download Event Certificate →</span>
+                  </Link>
+                )}
                 <div className="text-[11px] font-mono text-zinc-500 space-y-1.5 border-t border-zinc-900 pt-3">
                   <div className="flex justify-between">
                     <span>Category:</span>
@@ -508,6 +581,76 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
                 href="https://rabinjasquad.in"
                 sponsorLabel="Brand Partner"
               />
+            </div>
+          </div>
+        )}
+
+        {/* TAB: ROUND-WISE SUBMISSIONS */}
+        {tab === 'rounds' && project.round_submissions && (
+          <div className="max-w-3xl space-y-5 text-left">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-xl font-bold text-white flex items-center gap-2">
+                  <FileText size={18} className="text-cyan-400" />
+                  <span>Round-Wise Submissions ({project.edition || 'Rabinjathon: Prime Edition 1.0'})</span>
+                </h2>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Every stage submission evaluated across Round 1, Round 2, and Round 3.
+                </p>
+              </div>
+              {project.award_title && (
+                <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/50 text-amber-300 text-xs font-mono font-bold self-start">
+                  🏆 {project.award_title}
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              {project.round_submissions.map((rnd) => (
+                <div
+                  key={rnd.roundNumber}
+                  className="p-5 sm:p-6 rounded-2xl bg-[#05070E] border border-cyan-500/30 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
+                    <div>
+                      <span className="text-[10px] font-mono font-bold text-cyan-400 uppercase tracking-widest block">
+                        ROUND {rnd.roundNumber} • {rnd.submittedAt}
+                      </span>
+                      <h3 className="font-display text-base sm:text-lg font-bold text-white">
+                        {rnd.roundTitle}
+                      </h3>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] font-mono text-zinc-300">
+                        {rnd.durationOrFormat}
+                      </span>
+                      {rnd.score !== undefined && (
+                        <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/50 text-xs font-mono font-bold text-amber-300">
+                          {rnd.score} / {rnd.maxScore}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                    {rnd.summary}
+                  </p>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 font-bold">
+                      Verified Round Highlights
+                    </div>
+                    <ul className="space-y-1">
+                      {rnd.highlights.map((item, idx) => (
+                        <li key={idx} className="text-xs text-zinc-300 flex items-start gap-2">
+                          <CheckCircle2 size={13} className="text-emerald-400 shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -607,16 +750,15 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
               ) : (
                 <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 text-center">
                   <p className="text-xs text-zinc-300 mb-3">
-                    Sign in or create your free innovator account to rate and review this project.
+                    Sign in with Google (Account 1, 2, or 3) to rate and review this project.
                   </p>
-                  <div className="flex justify-center gap-2">
-                    <Link href="/auth/signup" className="btn btn-primary text-xs py-1.5 px-3">
-                      Sign Up Free
-                    </Link>
-                    <Link href="/auth/login" className="btn btn-secondary text-xs py-1.5 px-3">
-                      Sign In
-                    </Link>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openFakeGoogleAuthModal('rate this project')}
+                    className="btn btn-primary text-xs py-2 px-4 font-bold"
+                  >
+                    Sign In with Google (1-Click)
+                  </button>
                 </div>
               )}
             </div>
@@ -678,9 +820,13 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
                   {showNewDiscForm ? 'Cancel' : '+ Start Discussion'}
                 </button>
               ) : (
-                <Link href="/auth/signup" className="btn btn-secondary text-xs py-2 px-3 font-mono">
-                  Sign In to Inquire
-                </Link>
+                <button
+                  type="button"
+                  onClick={() => openFakeGoogleAuthModal('start a technical discussion')}
+                  className="btn btn-secondary text-xs py-2 px-3 font-mono"
+                >
+                  Sign In to Discuss
+                </button>
               )}
             </div>
 
@@ -798,16 +944,15 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
               ) : (
                 <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 text-center">
                   <p className="text-xs text-zinc-300 mb-3">
-                    Sign in or register for free to post comments under your innovator profile.
+                    Sign in with Google (Account 1, 2, or 3) to post comments under your account.
                   </p>
-                  <div className="flex justify-center gap-2">
-                    <Link href="/auth/signup" className="btn btn-primary text-xs py-1.5 px-3">
-                      Sign Up Free
-                    </Link>
-                    <Link href="/auth/login" className="btn btn-secondary text-xs py-1.5 px-3">
-                      Sign In
-                    </Link>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openFakeGoogleAuthModal('post a comment')}
+                    className="btn btn-primary text-xs py-2 px-4 font-bold"
+                  >
+                    Sign In with Google (1-Click)
+                  </button>
                 </div>
               )}
             </div>
@@ -840,42 +985,6 @@ export function ProjectDetailClient({ slug }: { slug: string }) {
         )}
       </div>
 
-      {/* ── GUEST AUTH PROMPT MODAL ── */}
-      {authPromptAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="max-w-sm w-full card p-6 bg-[#05070E] border-2 border-cyan-400 rounded-3xl text-center shadow-[0_0_50px_rgba(0,212,255,0.3)] animate-fade-in">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-brand mx-auto mb-3 flex items-center justify-center shadow-md">
-              <UserPlus size={22} className="text-black" />
-            </div>
-            <h3 className="font-display text-lg font-bold text-white mb-1">
-              Authentication Required
-            </h3>
-            <p className="text-xs text-zinc-300 leading-relaxed mb-5">
-              To {authPromptAction}, create your free innovator profile or sign in. This ensures verified peer interaction without bot manipulation.
-            </p>
-            <div className="space-y-2">
-              <Link
-                href="/auth/signup"
-                className="btn btn-primary w-full justify-center text-xs py-2.5 font-bold"
-              >
-                Sign Up for Free
-              </Link>
-              <Link
-                href="/auth/login"
-                className="btn btn-secondary w-full justify-center text-xs py-2.5 font-mono"
-              >
-                Sign In
-              </Link>
-              <button
-                onClick={() => setAuthPromptAction(null)}
-                className="w-full text-[11px] text-zinc-500 hover:text-white py-1 font-mono"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       {/* ── Share Projex Card Modal ── */}
       <ShareProjexModal
         isOpen={shareModalOpen}

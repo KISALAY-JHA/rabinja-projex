@@ -26,7 +26,7 @@ import {
   Copy,
   ExternalLink
 } from 'lucide-react';
-import { getStoredUser, type AuthUser } from '@/lib/api-client';
+import { getStoredUser, openFakeGoogleAuthModal, type AuthUser } from '@/lib/api-client';
 
 interface DiscussionRoom {
   id: string;
@@ -51,6 +51,36 @@ interface DiscussionRoom {
 }
 
 const INITIAL_ROOMS: DiscussionRoom[] = [
+  {
+    id: 'room-rabinjathon-general',
+    code: 'GEN-001',
+    title: 'General Talks — RABINJATHON: Prime Edition 1.0',
+    initiator: 'RABINJA Squad Official',
+    category: 'Ideathons & Campus',
+    description:
+      'Official pre-created open lobby for Rabinjathon: Prime Edition 1.0! Chat about Round 1/2/3 submissions, team questions, rules, certificates, and feedback with fellow builders.',
+    isPrivate: false,
+    participantCount: 32,
+    linkedProject: 'Rabinjathon: Prime 1.0',
+    createdAt: 'Pinned Official Lobby',
+    messages: [
+      {
+        id: 'gen-m1',
+        sender: 'RABINJA Squad Official',
+        text: 'Welcome to General Talks for RABINJATHON: Prime Edition 1.0! Everything is open to read — sign in with Google (Account 1, 2, or 3) to drop a message or share thoughts on Round 1, 2, and 3 projects.',
+        time: 'Pinned',
+        isInitiator: true,
+        likes: 14,
+      },
+      {
+        id: 'gen-m2',
+        sender: 'Aarav Sharma (Account 1)',
+        text: 'Just finished checking the Round 2 working explainer videos on Explore. Super clean format!',
+        time: '15m ago',
+        likes: 5,
+      },
+    ],
+  },
   {
     id: 'room-1',
     code: 'PET-204',
@@ -167,7 +197,10 @@ function DiscussionContent() {
     if (typeof window !== 'undefined') {
       setCurrentOrigin(window.location.origin);
     }
-    setUser(getStoredUser());
+    const syncAuth = () => setUser(getStoredUser());
+    syncAuth();
+    window.addEventListener('rabinja-auth-change', syncAuth);
+
     const stored = localStorage.getItem('rabinja_open_discussions');
     if (stored) {
       try {
@@ -182,6 +215,8 @@ function DiscussionContent() {
       const unlocked = JSON.parse(localStorage.getItem('rabinja_unlocked_private_rooms') || '[]');
       setUnlockedCodes(unlocked);
     } catch {}
+
+    return () => window.removeEventListener('rabinja-auth-change', syncAuth);
   }, []);
 
   // Handle URL param ?code=... to automatically open room
@@ -272,6 +307,10 @@ function DiscussionContent() {
 
   const handleCreateRoom = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      openFakeGoogleAuthModal('start a new discussion room');
+      return;
+    }
     if (!formTitle.trim()) return;
 
     const generatedCode = 'CAFE-' + Math.floor(100 + Math.random() * 900);
@@ -328,9 +367,13 @@ function DiscussionContent() {
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      openFakeGoogleAuthModal('post in this discussion room');
+      return;
+    }
     if (!newMsgText.trim() || !activeRoom) return;
 
-    const senderName = user?.displayName || user?.phone || 'Guest Builder';
+    const senderName = user.displayName || user.email || user.phone || 'Innovator';
     const newMsg = {
       id: 'msg-' + Date.now(),
       sender: senderName,
@@ -396,8 +439,25 @@ function DiscussionContent() {
             {/* Right: Quick Action Controls */}
             <div className="w-full lg:w-80 space-y-3 shrink-0">
               <button
-                onClick={() => setCreateModalOpen(true)}
-                className="btn btn-primary w-full py-3.5 justify-center text-xs font-bold font-mono tracking-wider shadow-[0_0_25px_rgba(0,212,255,0.35)] flex items-center gap-2 active:scale-95"
+                onClick={() => {
+                  const generalRoom = rooms.find((r) => r.id === 'room-rabinjathon-general') || rooms[0];
+                  if (generalRoom) handleRoomCardClick(generalRoom);
+                }}
+                className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-black font-extrabold text-xs font-mono tracking-wider shadow-[0_0_25px_rgba(245,158,11,0.35)] flex items-center justify-center gap-2 hover:brightness-110 transition-all active:scale-95"
+              >
+                <MessageSquare size={16} />
+                <span>Join General Talks (Rabinjathon)</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  if (!user) {
+                    openFakeGoogleAuthModal('create a new discussion room');
+                    return;
+                  }
+                  setCreateModalOpen(true);
+                }}
+                className="btn btn-secondary w-full py-3 justify-center text-xs font-bold font-mono tracking-wider flex items-center gap-2 active:scale-95"
               >
                 <PlusCircle size={16} />
                 <span>Start a New Discussion</span>
@@ -842,24 +902,39 @@ function DiscussionContent() {
               ))}
             </div>
 
-            {/* Send Message Form */}
-            <form onSubmit={handleSendMessage} className="flex gap-2 pt-2 border-t border-zinc-800 shrink-0">
-              <input
-                type="text"
-                required
-                value={newMsgText}
-                onChange={(e) => setNewMsgText(e.target.value)}
-                placeholder="Share your perspective, critique, or technical fix..."
-                className="flex-1 px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-400 font-sans"
-              />
-              <button
-                type="submit"
-                className="btn btn-primary px-4 py-2 text-xs font-bold font-mono flex items-center gap-1.5 shrink-0"
-              >
-                <Send size={13} />
-                <span>Post</span>
-              </button>
-            </form>
+            {/* Send Message Form (Account required to post) */}
+            {user ? (
+              <form onSubmit={handleSendMessage} className="flex gap-2 pt-2 border-t border-zinc-800 shrink-0">
+                <input
+                  type="text"
+                  required
+                  value={newMsgText}
+                  onChange={(e) => setNewMsgText(e.target.value)}
+                  placeholder={`Message as ${user.displayName}...`}
+                  className="flex-1 px-3.5 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-400 font-sans"
+                />
+                <button
+                  type="submit"
+                  className="btn btn-primary px-4 py-2 text-xs font-bold font-mono flex items-center gap-1.5 shrink-0"
+                >
+                  <Send size={13} />
+                  <span>Post</span>
+                </button>
+              </form>
+            ) : (
+              <div className="pt-2 border-t border-zinc-800 shrink-0 flex flex-col sm:flex-row items-center justify-between gap-2 bg-zinc-950/90 p-3 rounded-2xl border border-zinc-800">
+                <span className="text-xs font-mono text-zinc-300">
+                  Sign in with Google (Account 1, 2, or 3) to chat in this room.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => openFakeGoogleAuthModal('post messages in this discussion')}
+                  className="btn btn-primary text-xs py-2 px-4 font-bold shrink-0"
+                >
+                  Sign In to Chat →
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

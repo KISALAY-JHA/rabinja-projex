@@ -1,11 +1,11 @@
 import { ProjectDetailClient } from './ProjectDetailClient';
-import { SAMPLE_PROJECTS } from '@/lib/sample-data';
+import { ALL_SHOWCASE_PROJECTS } from '@/lib/sample-data';
 
 export function generateStaticParams() {
-  if (SAMPLE_PROJECTS.length === 0) {
+  if (ALL_SHOWCASE_PROJECTS.length === 0) {
     return [{ slug: 'preview' }];
   }
-  return SAMPLE_PROJECTS.map((p) => ({ slug: p.slug }));
+  return ALL_SHOWCASE_PROJECTS.map((p) => ({ slug: p.slug }));
 }
 
 export default async function ProjectDetailPage({

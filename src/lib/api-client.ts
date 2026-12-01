@@ -5,17 +5,21 @@
 // 2. Resilient active client persistence fallback (Zero crash guarantee)
 // ============================================================
 
-import { RABINJA_PROJECTS, type ProjectItem } from './sample-data';
+import { ALL_SHOWCASE_PROJECTS, RABINJA_PROJECTS, type ProjectItem } from './sample-data';
 import { createClient, isSupabaseConfigured } from './supabase/client';
 
 export interface AuthUser {
   id: string;
   phone: string;
+  email?: string;
   displayName: string;
   username: string;
   teamName?: string | null;
   role?: string;
   isVerified?: boolean;
+  provider?: 'google-demo' | 'phone';
+  accountLabel?: string;
+  avatarColor?: string;
 }
 
 export interface StoredVote {
@@ -72,14 +76,26 @@ export function getStoredUser(): AuthUser | null {
     const raw = localStorage.getItem('rabinja_auth_user');
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.phone) return null;
+    if (!parsed || (!parsed.phone && !parsed.email && !parsed.id)) return null;
+    if (!parsed.phone) {
+      parsed.phone = parsed.email || 'Google Auth';
+    }
     if (!parsed.id) {
-      parsed.id = `usr_${parsed.phone.replace(/\D/g, '')}`;
+      parsed.id = `usr_${(parsed.phone || 'node').replace(/[^a-zA-Z0-9]/g, '')}`;
     }
     return parsed;
   } catch {
     return null;
   }
+}
+
+export function openFakeGoogleAuthModal(reason?: string) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent('rabinja-open-auth-modal', {
+      detail: { reason: reason || null },
+    })
+  );
 }
 
 export function setStoredUser(user: AuthUser) {
@@ -149,12 +165,12 @@ export async function apiFetchProfileByPhone(phone: string): Promise<AuthUser | 
 // ── Projects ──
 
 export async function apiFetchProjects(): Promise<ProjectItem[]> {
-  if (typeof window === 'undefined') return RABINJA_PROJECTS;
+  if (typeof window === 'undefined') return ALL_SHOWCASE_PROJECTS;
 
   try {
     const userSubsRaw = localStorage.getItem('rabinja_user_submissions');
     const userSubs: ProjectItem[] = userSubsRaw ? JSON.parse(userSubsRaw) : [];
-    const all = [...RABINJA_PROJECTS, ...userSubs];
+    const all = [...ALL_SHOWCASE_PROJECTS, ...userSubs];
 
     const votes: StoredVote[] = JSON.parse(localStorage.getItem('rabinja_votes') || '[]');
     const ratings: StoredRating[] = JSON.parse(localStorage.getItem('rabinja_ratings') || '[]');
@@ -617,6 +633,6 @@ export async function apiPostComment(payload: {
 }
 
 function getProjectSlug(projectIdOrSlug: string): string {
-  const found = RABINJA_PROJECTS.find((p) => p.id === projectIdOrSlug || p.slug === projectIdOrSlug);
+  const found = ALL_SHOWCASE_PROJECTS.find((p) => p.id === projectIdOrSlug || p.slug === projectIdOrSlug);
   return found ? found.slug : projectIdOrSlug;
 }

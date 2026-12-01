@@ -6,7 +6,7 @@ import { MessageSquare, ThumbsUp, Send, ShieldAlert, Flag, User, UserPlus } from
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { formatShortDate } from '@/lib/utils';
-import { apiGetDiscussions, apiCreateDiscussion, getStoredUser, type StoredDiscussion } from '@/lib/api-client';
+import { apiGetDiscussions, apiCreateDiscussion, getStoredUser, openFakeGoogleAuthModal, type StoredDiscussion } from '@/lib/api-client';
 
 interface ProjectDiscussionProps {
   projectId: string;
@@ -147,16 +147,15 @@ export function ProjectDiscussion({ projectId }: ProjectDiscussionProps) {
         ) : (
           <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 text-center">
             <p className="text-xs text-zinc-400 mb-3 font-mono">
-              Sign up for free or sign in to open a technical inquiry.
+              Sign in with Google (Account 1, 2, or 3) to open a technical inquiry.
             </p>
-            <div className="flex justify-center gap-2">
-              <Link href="/auth/signup" className="btn btn-primary text-xs py-1.5 px-3">
-                Sign Up Free
-              </Link>
-              <Link href="/auth/login" className="btn btn-secondary text-xs py-1.5 px-3">
-                Sign In
-              </Link>
-            </div>
+            <button
+              type="button"
+              onClick={() => openFakeGoogleAuthModal('open a technical inquiry')}
+              className="btn btn-primary text-xs py-1.5 px-4 font-bold"
+            >
+              Sign In with Google
+            </button>
           </div>
         )}
       </Card>

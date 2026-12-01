@@ -4,13 +4,14 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   X, User, Send, HeartPulse, Settings, LogOut,
-  HelpCircle, ShieldCheck, ExternalLink, ChevronRight, Film, Coffee
+  HelpCircle, ShieldCheck, ExternalLink, ChevronRight, Film, Coffee, Award
 } from 'lucide-react';
+import { openFakeGoogleAuthModal, type AuthUser } from '@/lib/api-client';
 
 interface MoreMenuModalProps {
   isOpen: boolean;
   onClose: () => void;
-  authUser: { phone: string; displayName?: string } | null;
+  authUser: AuthUser | null;
   onLogout: () => void;
 }
 
@@ -61,36 +62,69 @@ export function MoreMenuModal({ isOpen, onClose, authUser, onLogout }: MoreMenuM
                 <h3 className="text-sm font-bold text-white">
                   {authUser.displayName || 'Builder Node'}
                 </h3>
-                <p className="text-xs font-mono text-cyan-400">{authUser.phone}</p>
+                <p className="text-xs font-mono text-cyan-400">
+                  {authUser.accountLabel ? `${authUser.accountLabel} • ` : ''}{authUser.email || authUser.phone}
+                </p>
               </div>
             </div>
-            <Link
-              href="/profile"
-              onClick={onClose}
-              className="text-xs px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-300 hover:text-white"
-            >
-              View
-            </Link>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  openFakeGoogleAuthModal('switch between Google test accounts (1, 2, 3)');
+                }}
+                className="text-xs px-2.5 py-1.5 rounded-lg bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 hover:text-white font-mono"
+              >
+                Switch
+              </button>
+              <Link
+                href="/profile"
+                onClick={onClose}
+                className="text-xs px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-300 hover:text-white"
+              >
+                View
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="p-4 rounded-2xl bg-gradient-to-r from-cyan-950/40 to-blue-950/30 border border-cyan-500/30 flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-white">Join RABINJA Projex</h3>
-              <p className="text-xs text-zinc-400">Authenticate with phone to submit and vote</p>
+              <h3 className="text-sm font-bold text-white">Sign In with Google (Accounts 1–3)</h3>
+              <p className="text-xs text-zinc-400">Vote, comment, discuss & download certificates</p>
             </div>
-            <Link
-              href="/auth/login"
-              onClick={onClose}
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                openFakeGoogleAuthModal('vote, comment, discuss, or download certificates');
+              }}
               className="text-xs font-bold px-4 py-2 rounded-xl bg-cyan-400 text-black hover:bg-cyan-300 transition-all font-mono shadow-[0_0_15px_rgba(0,212,255,0.4)] flex items-center gap-1.5 shrink-0"
               style={{ color: '#000000' }}
             >
               <span>Sign In</span>
-            </Link>
+            </button>
           </div>
         )}
 
         {/* Action List (Moctale Style) */}
         <div className="space-y-2">
+          <Link
+            href="/certificates"
+            onClick={onClose}
+            className="flex items-center justify-between p-3.5 rounded-xl bg-gradient-to-r from-cyan-950/30 to-zinc-950/80 border border-cyan-500/40 hover:border-cyan-400 transition-all text-zinc-200 hover:text-white"
+          >
+            <div className="flex items-center gap-3">
+              <Award size={18} className="text-amber-400" />
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">Rabinjathon Certificates</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-500/40">
+                  Download
+                </span>
+              </div>
+            </div>
+            <ChevronRight size={16} className="text-zinc-600" />
+          </Link>
           <Link
             href="/discuss"
             onClick={onClose}
@@ -185,8 +219,8 @@ export function MoreMenuModal({ isOpen, onClose, authUser, onLogout }: MoreMenuM
             Information & Legal
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs text-zinc-400">
-            <Link href="/docs" onClick={onClose} className="p-2 rounded-lg hover:bg-zinc-900 transition-colors">
-              Developer Docs
+            <Link href="/certificates" onClick={onClose} className="p-2 rounded-lg hover:bg-zinc-900 transition-colors">
+              Certificates
             </Link>
             <Link href="/events" onClick={onClose} className="p-2 rounded-lg hover:bg-zinc-900 transition-colors">
               Hackathon Guidelines

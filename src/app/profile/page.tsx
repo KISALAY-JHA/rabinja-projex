@@ -11,8 +11,10 @@ import {
 } from 'lucide-react';
 import { ProfileHealthTab } from '@/components/profile/ProfileHealthTab';
 import { SubmissionsTab } from '@/components/profile/SubmissionsTab';
-import { getStoredUser, clearStoredUser } from '@/lib/api-client';
+import { getStoredUser, clearStoredUser, openFakeGoogleAuthModal, type AuthUser } from '@/lib/api-client';
 import { GovtShowcaseModal } from '@/components/verification/GovtShowcaseModal';
+import { FakeGoogleAccountPicker } from '@/components/auth/FakeGoogleAccountPicker';
+import { Award } from 'lucide-react';
 
 interface StartupTeam {
   name: string;
@@ -45,16 +47,7 @@ function ProfileContent() {
   const initialTab = (searchParams.get('tab') as 'overview' | 'startup_team' | 'network' | 'submissions' | 'health' | 'settings') || 'overview';
   const [activeTab, setActiveTab] = useState<'overview' | 'startup_team' | 'network' | 'submissions' | 'health' | 'settings'>(initialTab);
 
-  const [user, setUser] = useState<{
-    id?: string;
-    phone: string;
-    displayName: string;
-    username: string;
-    teamName?: string | null;
-    role?: string;
-    isVerified?: boolean;
-    createdAt?: string;
-  } | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
 
   const [savedCount, setSavedCount] = useState(0);
   const [submissionsCount, setSubmissionsCount] = useState(0);
@@ -264,45 +257,31 @@ function ProfileContent() {
   };
 
   // ═════════════════════════════════════════════════════════════════
-  // NO PROFILE EXISTS BEFORE CREATION (Real Working App, No Fake User)
+  // FAKE GOOGLE ACCOUNT PICKER (Account 1 / 2 / 3) WHEN SIGNED OUT
   // ═════════════════════════════════════════════════════════════════
   if (!user && activeTab !== 'settings') {
     return (
-      <div className="min-h-screen bg-black text-white pt-4 sm:pt-8 pb-20 px-4 flex items-center justify-center">
-        <div className="max-w-md w-full hud-panel p-6 sm:p-8 rounded-3xl bg-[#05070E] border border-cyan-500/30 shadow-[0_0_50px_rgba(0,212,255,0.15)] text-center animate-fade-in">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-brand mx-auto mb-5 flex items-center justify-center shadow-[0_0_25px_rgba(0,212,255,0.4)]">
-            <User size={30} className="text-black" />
+      <div className="min-h-screen bg-black text-white pt-4 sm:pt-8 pb-24 px-4 flex items-center justify-center">
+        <div className="max-w-md w-full hud-panel p-6 sm:p-8 rounded-3xl bg-[#05070E] border border-cyan-500/30 shadow-[0_0_50px_rgba(0,212,255,0.15)] space-y-5 animate-fade-in">
+          <div className="text-center">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-brand mx-auto mb-4 flex items-center justify-center shadow-[0_0_25px_rgba(0,212,255,0.4)]">
+              <User size={28} className="text-black" />
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-[10px] font-mono text-cyan-400 uppercase tracking-widest font-bold mb-2">
+              // GOOGLE TEST ACCOUNTS (1, 2, 3)
+            </div>
+
+            <h1 className="font-display text-2xl font-extrabold text-white mb-2">
+              Select a Demo Account
+            </h1>
+
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              The rest of the platform is open to view. Pick Account 1, 2, or 3 below to access your profile, vote, comment, chat, and download your account&apos;s certificate.
+            </p>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-[10px] font-mono text-cyan-400 uppercase tracking-widest font-bold mb-3">
-            // AUTHENTIC ACCESS: NO PRE-SEEDED PROFILES
-          </div>
-
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white mb-3">
-            Create Your Profile
-          </h1>
-
-          <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed mb-6">
-            In RABINJA Projex, profiles only exist when you create them. Sign up for free or sign in to establish your verified builder identity, build your startup team, make friends, and showcase your innovations.
-          </p>
-
-          <div className="space-y-3">
-            <Link
-              href="/auth/signup"
-              className="btn btn-primary w-full justify-center py-3 text-xs sm:text-sm font-bold tracking-wider shadow-[0_0_20px_rgba(0,212,255,0.35)]"
-            >
-              <UserPlus size={16} />
-              Sign Up for Free
-            </Link>
-
-            <Link
-              href="/auth/login"
-              className="btn btn-secondary w-full justify-center py-3 text-xs sm:text-sm font-mono"
-            >
-              <LogIn size={16} />
-              Sign In to Existing Account
-            </Link>
-          </div>
+          <FakeGoogleAccountPicker reason="view your profile, vote, comment, discuss, and download your certificate" />
         </div>
       </div>
     );
@@ -427,12 +406,25 @@ function ProfileContent() {
           )}
 
           {/* Profile Actions */}
-          <div className="mt-4 flex items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => openFakeGoogleAuthModal('switch between Account 1, 2, or 3')}
+              className="flex-1 py-2 px-3 rounded-xl bg-cyan-950/50 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 font-mono font-bold text-xs text-center active:scale-95 transition-all"
+            >
+              Switch Account (1 / 2 / 3)
+            </button>
+            <Link
+              href="/certificates"
+              className="py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-400/50 hover:border-amber-300 text-amber-300 font-mono font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all"
+            >
+              <Award size={13} />
+              <span>Certificate</span>
+            </Link>
             <button
               onClick={() => handleTabSwitch('settings')}
-              className="flex-1 py-2 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-zinc-200 font-mono font-medium text-xs text-center active:scale-95 transition-all"
+              className="py-2 px-3 rounded-xl bg-zinc-900 border border-zinc-700 hover:border-zinc-500 text-zinc-200 font-mono font-medium text-xs text-center active:scale-95 transition-all"
             >
-              Edit Profile
+              Settings
             </button>
             <button
               onClick={handleLogout}
@@ -1046,16 +1038,15 @@ function ProfileContent() {
               ) : (
                 <div className="text-left space-y-3">
                   <p className="text-xs text-zinc-400 leading-relaxed">
-                    You are currently browsing Projex in Public Anonymous Mode. Register your phone number to establish an authentic builder profile.
+                    You are currently browsing Projex openly. Sign in with Google Account 1, 2, or 3 to vote, comment, discuss, and download certificates.
                   </p>
-                  <div className="flex items-center gap-2 pt-2">
-                    <Link href="/auth/signup" className="btn btn-primary text-xs py-2 px-3">
-                      Register with Phone
-                    </Link>
-                    <Link href="/auth/login" className="btn btn-secondary text-xs py-2 px-3 font-mono">
-                      Sign In
-                    </Link>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openFakeGoogleAuthModal('sign in with Account 1, 2, or 3')}
+                    className="btn btn-primary text-xs py-2 px-4 font-bold"
+                  >
+                    Sign In with Google (Account 1 / 2 / 3)
+                  </button>
                 </div>
               )}
             </div>

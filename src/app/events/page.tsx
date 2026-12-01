@@ -225,6 +225,28 @@ export default function EventsPage() {
                     {primaryEvent.description}
                   </p>
 
+                  {/* Quick Phase 1 Action Links */}
+                  <div className="flex flex-wrap gap-2.5 mb-4">
+                    <Link
+                      href="/explore"
+                      className="btn btn-primary text-xs py-2 px-4 font-bold shadow-[0_0_20px_rgba(0,212,255,0.3)]"
+                    >
+                      <Trophy size={13} /> Showcase, Rounds & Winners
+                    </Link>
+                    <Link
+                      href="/certificates"
+                      className="btn btn-secondary text-xs py-2 px-4 text-amber-300 border-amber-500/40 hover:border-amber-400"
+                    >
+                      <Award size={13} /> Download Certificate
+                    </Link>
+                    <Link
+                      href="/discuss?code=GEN-001"
+                      className="btn btn-secondary text-xs py-2 px-4 text-cyan-300 border-cyan-500/30"
+                    >
+                      <MessageSquare size={13} /> General Talks
+                    </Link>
+                  </div>
+
                   {/* Mobile CTA Buttons */}
                   <div className="flex flex-col gap-3 sm:flex-row lg:hidden mb-4">
                     <a
@@ -357,6 +379,12 @@ export default function EventsPage() {
                   >
                     <MessageSquare size={14} /> Join Official WhatsApp
                   </a>
+                  <Link
+                    href="/certificates"
+                    className="w-full py-2.5 px-4 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-300 hover:text-white font-mono text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Award size={14} /> Download Rabinjathon Certificate
+                  </Link>
 
                   <div className="pt-4 border-t border-zinc-800 space-y-2.5 text-xs font-mono">
                     <div className="flex justify-between items-center text-zinc-400">

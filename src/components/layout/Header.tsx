@@ -5,12 +5,14 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import {
   Search, Bell, LayoutGrid, MoreVertical,
-  Sparkles, Trophy, Compass, BookOpen, Smartphone,
+  Sparkles, Trophy, Compass, Award,
   CheckCircle2, LogOut, Share2, Coffee
 } from 'lucide-react';
 import { BrowseModal } from './BrowseModal';
 import { MoreMenuModal } from './MoreMenuModal';
 import { ShareProjexModal } from '@/components/share/ShareProjexModal';
+import { FakeGoogleAuthModal } from '@/components/auth/FakeGoogleAuthModal';
+import { openFakeGoogleAuthModal, type AuthUser } from '@/lib/api-client';
 
 const NAV_LINKS = [
   {
@@ -29,15 +31,15 @@ const NAV_LINKS = [
     icon: Coffee,
   },
   {
+    label: 'Certificates',
+    href: '/certificates',
+    icon: Award,
+  },
+  {
     label: 'NEX AI',
     href: '/nex',
     icon: Sparkles,
     highlight: true,
-  },
-  {
-    label: 'Docs',
-    href: '/docs',
-    icon: BookOpen,
   },
 ];
 
@@ -47,7 +49,7 @@ export function Header() {
   const [browseOpen, setBrowseOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const [authUser, setAuthUser] = useState<{ phone: string; displayName?: string } | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 15);
@@ -161,9 +163,9 @@ export function Header() {
 
               {/* Notification Bell with indicator */}
               <Link
-                href="/profile?tab=activity"
+                href="/profile?tab=overview"
                 className="relative w-9 h-9 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-900 transition-colors active:scale-95"
-                title="Notifications"
+                title="Notifications & Profile"
                 aria-label="Notifications"
               >
                 <Bell size={18} />
@@ -206,29 +208,32 @@ export function Header() {
               {/* Desktop Only Auth Pill */}
               {authUser ? (
                 <div className="hidden lg:flex items-center gap-2 pl-2 border-l border-zinc-800 ml-1">
-                  <Link
-                    href="/profile"
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/40 text-emerald-400 text-xs font-mono font-semibold"
+                  <button
+                    type="button"
+                    onClick={() => openFakeGoogleAuthModal('switch between Google test accounts (1, 2, 3)')}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/40 hover:border-cyan-400 text-emerald-400 text-xs font-mono font-semibold transition-colors"
+                    title="Click to switch Account 1 / 2 / 3"
                   >
                     <CheckCircle2 size={12} />
-                    <span>{authUser.phone.slice(-6)}</span>
-                  </Link>
+                    <span>{authUser.accountLabel || authUser.displayName || authUser.phone.slice(-6)}</span>
+                  </button>
                   <button
                     onClick={handleLogout}
                     className="p-1 text-zinc-500 hover:text-rose-400 transition-colors"
-                    title="Disconnect"
+                    title="Sign Out"
                   >
                     <LogOut size={14} />
                   </button>
                 </div>
               ) : (
                 <div className="hidden lg:flex items-center gap-2 pl-2 border-l border-zinc-800 ml-1">
-                  <Link
-                    href="/auth/login"
+                  <button
+                    type="button"
+                    onClick={() => openFakeGoogleAuthModal('vote, comment, discuss, or download certificates')}
                     className="text-xs font-mono px-3 py-1.5 rounded-full bg-white text-black font-bold hover:bg-zinc-200 transition-colors"
                   >
                     Sign In
-                  </Link>
+                  </button>
                 </div>
               )}
             </div>
@@ -248,6 +253,9 @@ export function Header() {
       />
       {/* ── Share Projex Card Modal ── */}
       <ShareProjexModal isOpen={shareOpen} onClose={() => setShareOpen(false)} />
+
+      {/* ── Global Fake Google Auth Modal (Account 1 / 2 / 3) ── */}
+      <FakeGoogleAuthModal />
     </>
   );
 }

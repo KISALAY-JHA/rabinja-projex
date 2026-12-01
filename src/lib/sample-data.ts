@@ -5,6 +5,19 @@
 
 import type { Database } from '@/lib/supabase/database.types';
 
+export interface RoundSubmission {
+  roundNumber: 1 | 2 | 3;
+  roundTitle: string;
+  submissionType: string;
+  durationOrFormat: string;
+  submittedAt: string;
+  summary: string;
+  highlights: string[];
+  mediaUrl?: string;
+  score?: number;
+  maxScore?: number;
+}
+
 export type ProjectItem = Database['public']['Tables']['projects']['Row'] & {
   demo_url?: string | null;
   repo_url?: string | null;
@@ -14,6 +27,10 @@ export type ProjectItem = Database['public']['Tables']['projects']['Row'] & {
   brand_category: string;
   rating?: number | null;
   rating_count?: number;
+  award_title?: string | null;
+  rank?: number | null;
+  edition?: string | null;
+  round_submissions?: RoundSubmission[];
 };
 
 export const RABINJA_PROJECTS: ProjectItem[] = [
@@ -206,6 +223,322 @@ export const RABINJA_PROJECTS: ProjectItem[] = [
     created_at: '2026-11-08T00:00:00Z',
     updated_at: '2026-11-13T00:00:00Z',
   },
+];
+
+// ============================================================
+// RABINJATHON: PRIME EDITION 1.0 — Showcase, Rounds & Winners
+// ============================================================
+
+export const RABINJATHON_PROJECTS: ProjectItem[] = [
+  {
+    id: 'rp1-001',
+    slug: 'aethergrid-mesh',
+    title: 'AetherGrid Mesh',
+    subtitle: 'Decentralized Off-Grid LoRa Drone & Node Mesh Communicator for Disaster Zones',
+    description:
+      'Built for RABINJATHON: Prime Edition 1.0, AetherGrid Mesh establishes autonomous, zero-internet emergency communications across flood and blackout zones using solar LoRaWAN relays and lightweight edge packet routing.',
+    thumbnail_url: 'https://images.unsplash.com/photo-1508614589041-895b88991e3e?auto=format&fit=crop&w=1000&q=80',
+    demo_url: 'https://aethergrid.rabinja.demo',
+    repo_url: null,
+    video_url: null,
+    tech_stack: ['LoRaWAN', 'ESP32-S3', 'Rust', 'WebAssembly', 'Edge Routing'],
+    category: 'Hardware & IoT',
+    brand_category: 'Rabinjathon: Prime Edition 1.0',
+    tags: ['Rabinjathon Prime 1.0', 'Winner', 'Disaster Tech', 'Hardware & IoT'],
+    event_id: 'evt-rabinjathon-prime-1',
+    team_name: 'Team AetherGrid',
+    team_members: ['Aarav Sharma (Lead)', 'Nikhil Rao', 'Tanvi Kulkarni'],
+    status: 'featured',
+    views: 0,
+    vote_count: 0,
+    rating: null,
+    rating_count: 0,
+    nex_score: 96,
+    is_rabinja_brand: false,
+    award_title: '1st Place Winner',
+    rank: 1,
+    edition: 'RABINJATHON: Prime Edition 1.0',
+    round_submissions: [
+      {
+        roundNumber: 1,
+        roundTitle: 'Round 1 — Product Introduction Video',
+        submissionType: 'Ad-Style Product Hook',
+        durationOrFormat: '01:54 Video Pitch',
+        submittedAt: '05 Jan 2027',
+        summary:
+          'Demonstrated how cellular blackouts stall rescue coordination within 18 minutes of cyclones, introducing AetherGrid pocket nodes.',
+        highlights: [
+          'Clear 15-second real disaster blackout hook',
+          'Live handheld SOS beacon range preview across 3.2 km',
+          'Sub-₹1,400 bill-of-materials target',
+        ],
+        mediaUrl: 'https://aethergrid.rabinja.demo/round1-intro',
+        score: 24,
+        maxScore: 25,
+      },
+      {
+        roundNumber: 2,
+        roundTitle: 'Round 2 — Working Prototype & Explainer',
+        submissionType: 'Live Field Working Explainer',
+        durationOrFormat: '04:48 Technical Walkthrough',
+        submittedAt: '19 Jan 2027',
+        summary:
+          'Multi-hop field test across 4 rooftop relay nodes showing 99.4% packet delivery with zero cellular or Wi-Fi connectivity.',
+        highlights: [
+          'Live GPS coordinate & SOS text hop across 4 physical nodes',
+          'Automatic multi-path rerouting when Node #2 was powered off',
+          'Power draw telemetry showing 72-hour battery autonomy',
+        ],
+        mediaUrl: 'https://aethergrid.rabinja.demo/round2-explainer',
+        score: 29,
+        maxScore: 30,
+      },
+      {
+        roundNumber: 3,
+        roundTitle: 'Round 3 — Final Pitch & Jury Defense',
+        submissionType: 'PDF Pitch Deck + Live Video Jury Q&A',
+        durationOrFormat: '12-Slide Deck & Live Defense',
+        submittedAt: '02 Feb 2027',
+        summary:
+          'Defended interference mitigation, AES-GCM payload encryption, and district-level NDRF pilot deployment economics.',
+        highlights: [
+          'Full unit-economics breakdown & hardware enclosure demo',
+          'Strong defense on RF jamming fallback channels',
+          'Crowned 1st Place Winner of Rabinjathon: Prime Edition 1.0',
+        ],
+        mediaUrl: 'https://aethergrid.rabinja.demo/round3-finale',
+        score: 43,
+        maxScore: 45,
+      },
+    ],
+    created_at: '2027-01-05T00:00:00Z',
+    updated_at: '2027-02-05T00:00:00Z',
+  },
+  {
+    id: 'rp1-002',
+    slug: 'medipulse-edge',
+    title: 'MediPulse Edge',
+    subtitle: 'Offline-First Rural Triage & Single-Lead ECG Anomaly Detector',
+    description:
+      'An affordable diagnostic wearable and offline mobile companion enabling primary health workers in low-connectivity villages to detect cardiac arrhythmias in under 20 seconds.',
+    thumbnail_url: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1000&q=80',
+    demo_url: 'https://medipulse.rabinja.demo',
+    repo_url: null,
+    video_url: null,
+    tech_stack: ['TinyML', 'TensorFlow Lite', 'BLE 5.0', 'React Native', 'ESP32'],
+    category: 'Health & Mind',
+    brand_category: 'Rabinjathon: Prime Edition 1.0',
+    tags: ['Rabinjathon Prime 1.0', 'Runner-Up', 'HealthTech', 'Edge AI'],
+    event_id: 'evt-rabinjathon-prime-1',
+    team_name: 'Team MediPulse',
+    team_members: ['Priya Nair (Lead)', 'Siddharth Menon'],
+    status: 'featured',
+    views: 0,
+    vote_count: 0,
+    rating: null,
+    rating_count: 0,
+    nex_score: 93,
+    is_rabinja_brand: false,
+    award_title: '2nd Place Runner-Up',
+    rank: 2,
+    edition: 'RABINJATHON: Prime Edition 1.0',
+    round_submissions: [
+      {
+        roundNumber: 1,
+        roundTitle: 'Round 1 — Product Introduction Video',
+        submissionType: 'Ad-Style Product Hook',
+        durationOrFormat: '01:49 Video Pitch',
+        submittedAt: '06 Jan 2027',
+        summary:
+          'Presented the rural cardiac screening gap and demonstrated the clip-on sensor workflow in Hindi and English.',
+        highlights: [
+          'Bilingual English & Hindi patient demo',
+          'Under-20-second triage readout flow',
+        ],
+        mediaUrl: 'https://medipulse.rabinja.demo/round1-intro',
+        score: 23,
+        maxScore: 25,
+      },
+      {
+        roundNumber: 2,
+        roundTitle: 'Round 2 — Working Prototype & Explainer',
+        submissionType: 'Live Working Hardware Demo',
+        durationOrFormat: '04:55 Technical Walkthrough',
+        submittedAt: '20 Jan 2027',
+        summary:
+          'Walked through real-time signal noise filtering, TinyML inference on-device without internet, and SMS alert fallback.',
+        highlights: [
+          '94.2% validation sensitivity on MIT-BIH benchmark traces',
+          'Zero cloud dependency during diagnosis',
+        ],
+        mediaUrl: 'https://medipulse.rabinja.demo/round2-explainer',
+        score: 28,
+        maxScore: 30,
+      },
+      {
+        roundNumber: 3,
+        roundTitle: 'Round 3 — Final Pitch & Jury Defense',
+        submissionType: 'PDF Pitch Deck + Live Video Jury Q&A',
+        durationOrFormat: '10-Slide Deck & Live Defense',
+        submittedAt: '03 Feb 2027',
+        summary:
+          'Presented CDSCO compliance roadmap, ASHA worker usability feedback, and per-clinic deployment kit cost.',
+        highlights: [
+          'Validated clinical false-positive guardrails',
+          'Awarded 2nd Place Runner-Up in Grand Finale',
+        ],
+        mediaUrl: 'https://medipulse.rabinja.demo/round3-finale',
+        score: 42,
+        maxScore: 45,
+      },
+    ],
+    created_at: '2027-01-06T00:00:00Z',
+    updated_at: '2027-02-05T00:00:00Z',
+  },
+  {
+    id: 'rp1-003',
+    slug: 'verichain-civic',
+    title: 'VeriChain Civic',
+    subtitle: 'Tamper-Proof Public Tender & Civic Milestone Audit Ledger',
+    description:
+      'Transparent civic procurement tracker enabling citizens and municipal engineers to verify road/water infrastructure milestones using geo-tagged photo hashes and public smart-receipts.',
+    thumbnail_url: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=80',
+    demo_url: 'https://verichain.rabinja.demo',
+    repo_url: null,
+    video_url: null,
+    tech_stack: ['Next.js', 'TypeScript', 'PostgreSQL', 'SHA-256 Proofs', 'PostGIS'],
+    category: 'IP & Security',
+    brand_category: 'Rabinjathon: Prime Edition 1.0',
+    tags: ['Rabinjathon Prime 1.0', '3rd Place', 'CivicTech', 'Transparency'],
+    event_id: 'evt-rabinjathon-prime-1',
+    team_name: 'Team CivicNodes',
+    team_members: ['Ananya Iyer (Lead)', 'Kabir Das', 'Meera Joshi'],
+    status: 'published',
+    views: 0,
+    vote_count: 0,
+    rating: null,
+    rating_count: 0,
+    nex_score: 90,
+    is_rabinja_brand: false,
+    award_title: '3rd Place — Special Mention',
+    rank: 3,
+    edition: 'RABINJATHON: Prime Edition 1.0',
+    round_submissions: [
+      {
+        roundNumber: 1,
+        roundTitle: 'Round 1 — Product Introduction Video',
+        submissionType: 'Ad-Style Product Hook',
+        durationOrFormat: '01:58 Video Pitch',
+        submittedAt: '07 Jan 2027',
+        summary:
+          'Showcased how citizens can scan a QR plaque at any public construction site to inspect verified progress and budget milestones.',
+        highlights: ['Street-level QR scan citizen workflow', 'Clear problem framing'],
+        score: 22,
+        maxScore: 25,
+      },
+      {
+        roundNumber: 2,
+        roundTitle: 'Round 2 — Working Prototype & Explainer',
+        submissionType: 'Live Web & Hash Verification Demo',
+        durationOrFormat: '04:40 Technical Walkthrough',
+        submittedAt: '21 Jan 2027',
+        summary:
+          'Demonstrated live Merkle-hash verification of contractor photo evidence and anomaly alerts for duplicate invoices.',
+        highlights: ['Tamper detection demonstrated live', 'Public audit dashboard'],
+        score: 27,
+        maxScore: 30,
+      },
+      {
+        roundNumber: 3,
+        roundTitle: 'Round 3 — Final Pitch & Jury Defense',
+        submissionType: 'PDF Pitch Deck + Live Video Jury Q&A',
+        durationOrFormat: 'Live Defense',
+        submittedAt: '04 Feb 2027',
+        summary:
+          'Addressed municipal adoption incentives and offline photo timestamping for rural panchayat engineers.',
+        highlights: ['Awarded 3rd Place Special Mention for Civic Impact'],
+        score: 41,
+        maxScore: 45,
+      },
+    ],
+    created_at: '2027-01-07T00:00:00Z',
+    updated_at: '2027-02-05T00:00:00Z',
+  },
+  {
+    id: 'rp1-004',
+    slug: 'solarsense-microgrid',
+    title: 'SolarSense Microgrid',
+    subtitle: 'AI Load-Balancing Controller for Community Solar Microgrids',
+    description:
+      'Predictive load-shedding and battery health optimizer helping rural micro-utilities prevent transformer overloads and extend LiFePO4 battery pack lifespan.',
+    thumbnail_url: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1000&q=80',
+    demo_url: 'https://solarsense.rabinja.demo',
+    repo_url: null,
+    video_url: null,
+    tech_stack: ['Python', 'MQTT', 'Raspberry Pi', 'Time-Series Forecasting', 'React'],
+    category: 'FinTech',
+    brand_category: 'Rabinjathon: Prime Edition 1.0',
+    tags: ['Rabinjathon Prime 1.0', 'Finalist', 'CleanTech', 'Energy'],
+    event_id: 'evt-rabinjathon-prime-1',
+    team_name: 'Team SolarSense',
+    team_members: ['Rohan Verma (Lead)', 'Devika Sen'],
+    status: 'published',
+    views: 0,
+    vote_count: 0,
+    rating: null,
+    rating_count: 0,
+    nex_score: 86,
+    is_rabinja_brand: false,
+    award_title: 'Official Grand Finalist',
+    rank: 4,
+    edition: 'RABINJATHON: Prime Edition 1.0',
+    round_submissions: [
+      {
+        roundNumber: 1,
+        roundTitle: 'Round 1 — Product Introduction Video',
+        submissionType: 'Ad-Style Product Hook',
+        durationOrFormat: '01:42 Video Pitch',
+        submittedAt: '07 Jan 2027',
+        summary:
+          'Explained evening peak-load brownouts in shared solar microgrids and introduced automated fair-share load scheduling.',
+        highlights: ['Real microgrid brownout case study', 'Crisp 2-min pitch'],
+        score: 21,
+        maxScore: 25,
+      },
+      {
+        roundNumber: 2,
+        roundTitle: 'Round 2 — Working Prototype & Explainer',
+        submissionType: 'Hardware Relay Bench Demo',
+        durationOrFormat: '04:30 Technical Walkthrough',
+        submittedAt: '21 Jan 2027',
+        summary:
+          'Simulated cloud cover drops on a 3-relay test bench with automatic prioritization of medical cold-storage loads.',
+        highlights: ['Live relay failover under 300ms', 'Web telemetry console'],
+        score: 26,
+        maxScore: 30,
+      },
+      {
+        roundNumber: 3,
+        roundTitle: 'Round 3 — Final Pitch & Jury Defense',
+        submissionType: 'PDF Pitch Deck + Live Video Jury Q&A',
+        durationOrFormat: 'Live Defense',
+        submittedAt: '04 Feb 2027',
+        summary:
+          'Presented pay-as-you-go metering integration and pilot feedback from a 24-home solar cluster.',
+        highlights: ['Completed all 3 Rabinjathon rounds as Official Finalist'],
+        score: 39,
+        maxScore: 45,
+      },
+    ],
+    created_at: '2027-01-08T00:00:00Z',
+    updated_at: '2027-02-05T00:00:00Z',
+  },
+];
+
+// Combined showcase list (Rabinjathon Prime 1.0 + RABINJA Brand Originals)
+export const ALL_SHOWCASE_PROJECTS: ProjectItem[] = [
+  ...RABINJATHON_PROJECTS,
+  ...RABINJA_PROJECTS,
 ];
 
 // Re-export for compatibility across pages
