@@ -4,11 +4,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   User, AtSign, Users, Upload, Search, CheckCircle2,
-  AlertCircle, Loader2, ArrowRight, Sparkles, X, Image as ImageIcon
+  AlertCircle, Loader2, ArrowRight, Sparkles, X, Image as ImageIcon, Heart
 } from 'lucide-react';
 import { useAuth } from '@/components/providers/AuthProvider';
 import {
   completeOnboarding,
+  setTeamRabinjathonFlag,
   normalizeUsername,
   normalizeTeamUsername,
   validateLogoFile,
@@ -40,10 +41,16 @@ export default function OnboardingPage() {
   const [searching, setSearching] = useState(false);
   const [selectedTeam, setSelectedTeam] = useState<TeamRow | null>(null);
 
+  // Post-creation Rabinjathon question state
+  const [createdTeam, setCreatedTeam] = useState<TeamRow | null>(null);
+  const [rabinjathonStep, setRabinjathonStep] = useState<'none' | 'ask' | 'thankyou'>('none');
+  const [answering, setAnswering] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (rabinjathonStep !== 'none') return;
     if (!authLoading && !session) {
       router.replace('/auth/login');
       return;
@@ -56,9 +63,8 @@ export default function OnboardingPage() {
       const fromMeta = session.profile?.display_name || '';
       if (fromMeta) setDisplayName(fromMeta);
     }
-  }, [session, authLoading, router, displayName]);
+  }, [session, authLoading, router, displayName, rabinjathonStep]);
 
-  // Live debounced search for existing teams
   useEffect(() => {
     if (teamMode !== 'join') return;
     let active = true;
@@ -133,12 +139,111 @@ export default function OnboardingPage() {
       });
 
       await refresh();
-      router.replace(`/team?u=${encodeURIComponent(team.username)}`);
+
+      if (teamMode === 'create') {
+        setCreatedTeam(team);
+        setRabinjathonStep('ask');
+        setSubmitting(false);
+      } else {
+        router.replace(`/team?u=${encodeURIComponent(team.username)}`);
+      }
     } catch (err: any) {
       setError(err?.message || 'Could not complete setup. Please check your fields.');
       setSubmitting(false);
     }
   };
+
+  const handleRabinjathonAnswer = async (yes: boolean) => {
+    if (!createdTeam) return;
+    setAnswering(true);
+    try {
+      await setTeamRabinjathonFlag(createdTeam.id, yes);
+    } catch {
+      // safe fallback
+    } finally {
+      setAnswering(false);
+    }
+
+    if (yes) {
+      setRabinjathonStep('thankyou');
+    } else {
+      router.replace(`/team?u=${encodeURIComponent(createdTeam.username)}`);
+    }
+  };
+
+  if (rabinjathonStep === 'ask' && createdTeam) {
+    return (
+      <div className="min-h-[85vh] bg-black flex items-center justify-center px-4 py-12">
+        <div className="max-w-md w-full rounded-3xl bg-[#050811] border-2 border-cyan-400/50 p-7 sm:p-9 text-center space-y-6 shadow-[0_0_60px_rgba(0,212,255,0.2)]">
+          <div className="w-24 h-24 rounded-3xl overflow-hidden border-2 border-cyan-400 shadow-[0_0_30px_rgba(0,212,255,0.35)] mx-auto bg-black">
+            <img
+              src="/images/events/rabinjathon-name-logo.jpeg"
+              alt="Rabinjathon Prime Edition 1.O"
+              className="w-full h-full object-cover"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/40 text-[11px] font-mono text-emerald-300">
+              <CheckCircle2 size={12} /> Team @{createdTeam.username} Created!
+            </div>
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold text-white leading-snug">
+              IS THIS TEAM IN RABINJATHON PRIME EDITION 1.O?
+            </h1>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <button
+              type="button"
+              disabled={answering}
+              onClick={() => handleRabinjathonAnswer(true)}
+              className="py-3 px-4 rounded-xl bg-cyan-400 text-black font-bold text-sm hover:bg-cyan-300 active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(0,212,255,0.35)] cursor-pointer disabled:opacity-60"
+            >
+              Yes!
+            </button>
+            <button
+              type="button"
+              disabled={answering}
+              onClick={() => handleRabinjathonAnswer(false)}
+              className="py-3 px-4 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-semibold text-sm hover:border-zinc-500 transition-colors cursor-pointer disabled:opacity-60"
+            >
+              Not yet
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (rabinjathonStep === 'thankyou' && createdTeam) {
+    return (
+      <div className="min-h-[85vh] bg-black flex items-center justify-center px-4 py-12">
+        <div className="max-w-md w-full rounded-3xl bg-gradient-to-b from-[#071428] to-[#050811] border-2 border-cyan-400/60 p-8 sm:p-10 text-center space-y-6 shadow-[0_0_70px_rgba(0,212,255,0.25)]">
+          <div className="w-20 h-20 rounded-full bg-rose-500/15 border-2 border-rose-400/60 flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(244,63,94,0.35)]">
+            <Heart size={36} className="text-rose-400 fill-rose-400 animate-pulse" />
+          </div>
+
+          <div className="space-y-3">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+              Thank You, Buddy!
+            </h1>
+            <p className="text-sm sm:text-base text-cyan-100 leading-relaxed">
+              Your just one click provided us the encouragement. We promise in future we will try not let you down buddy.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => router.replace(`/team?u=${encodeURIComponent(createdTeam.username)}`)}
+            className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-xl bg-cyan-400 text-black font-bold text-sm hover:bg-cyan-300 shadow-[0_0_24px_rgba(0,212,255,0.4)] cursor-pointer"
+          >
+            <span>Open My Team Page</span>
+            <ArrowRight size={17} />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (authLoading || !session) {
     return (
@@ -151,7 +256,6 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen bg-black px-4 py-8 sm:py-12 pb-28">
       <div className="max-w-2xl mx-auto">
-        {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-[11px] font-mono text-cyan-300 mb-3">
             <Sparkles size={12} /> STEP 2 OF 2 // IDENTITY &amp; TEAM SETUP
@@ -175,7 +279,7 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* ── SECTION 1: PERSONAL IDENTITY ── */}
+          {/* 1. Personal Profile */}
           <div className="space-y-4">
             <h2 className="font-display text-sm uppercase tracking-wider text-cyan-400 flex items-center gap-2">
               <User size={15} /> 1. Your Personal Profile
@@ -222,13 +326,12 @@ export default function OnboardingPage() {
 
           <div className="h-px bg-zinc-800/80" />
 
-          {/* ── SECTION 2: TEAM CHOICE ── */}
+          {/* 2. Team */}
           <div className="space-y-4">
             <h2 className="font-display text-sm uppercase tracking-wider text-cyan-400 flex items-center gap-2">
               <Users size={15} /> 2. Your Team (Mandatory — Solo Counts!)
             </h2>
 
-            {/* Segmented Mode Tabs */}
             <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-black border border-zinc-800">
               <button
                 type="button"
@@ -320,7 +423,6 @@ export default function OnboardingPage() {
                   />
                 </div>
 
-                {/* Mandatory Team Logo Upload */}
                 <div>
                   <label className="block text-xs font-mono text-zinc-400 mb-1.5">
                     Team Logo * <span className="text-rose-400">(Mandatory — PNG, JPG, or WebP, max 2 MB)</span>
@@ -349,7 +451,7 @@ export default function OnboardingPage() {
                       <button
                         type="button"
                         onClick={clearLogo}
-                        className="p-2 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-zinc-900"
+                        className="p-2 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-zinc-900 cursor-pointer"
                         aria-label="Remove logo"
                       >
                         <X size={16} />
@@ -438,7 +540,6 @@ export default function OnboardingPage() {
 
           <div className="h-px bg-zinc-800/80" />
 
-          {/* Early Updates Opt-in */}
           <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-cyan-950/20 border border-cyan-500/20 cursor-pointer">
             <input
               type="checkbox"

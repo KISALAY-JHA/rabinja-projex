@@ -93,9 +93,18 @@ export function Footer() {
 
       <div className="neon-line" />
 
-      <div className="container-page py-5">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500 font-mono">
+      <div className="container-page py-6">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500 font-mono">
           <span>© 2026 RABINJA SQUAD. All rights reserved.</span>
+
+          <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-wider text-zinc-300 bg-zinc-950/80 px-4 py-1.5 rounded-full border border-zinc-800 shadow-[0_0_16px_rgba(244,63,94,0.12)]">
+            <span>RABINJA SQUAD</span>
+            <span className="text-rose-500 animate-pulse text-sm">❤️</span>
+            <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-white bg-clip-text text-transparent">
+              INNOVATORS
+            </span>
+          </div>
+
           <a
             href="https://rabinjasquad.in"
             target="_blank"

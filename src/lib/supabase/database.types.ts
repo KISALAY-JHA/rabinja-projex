@@ -24,6 +24,8 @@ export interface Database {
           bio: string | null;
           track: string | null;
           created_by: string;
+          is_rabinjathon_prime_1: boolean;
+          is_official_squad: boolean;
         };
         Insert: {
           id?: string;
@@ -33,6 +35,8 @@ export interface Database {
           bio?: string | null;
           track?: string | null;
           created_by: string;
+          is_rabinjathon_prime_1?: boolean;
+          is_official_squad?: boolean;
         };
         Update: {
           name?: string;
@@ -40,6 +44,7 @@ export interface Database {
           logo_url?: string;
           bio?: string | null;
           track?: string | null;
+          is_rabinjathon_prime_1?: boolean;
         };
       };
       profiles: {
@@ -201,6 +206,20 @@ export interface Database {
         };
         Insert: Omit<Database['public']['Tables']['rabinjathon_updates']['Row'], 'id' | 'created_at'>;
         Update: Partial<Database['public']['Tables']['rabinjathon_updates']['Insert']>;
+      };
+      media_items: {
+        Row: {
+          id: string;
+          created_at: string;
+          title: string;
+          source_label: string;
+          media_url: string;
+          category: 'team_submission' | 'rabinja_original';
+          team_id: string | null;
+          is_active: boolean;
+        };
+        Insert: Omit<Database['public']['Tables']['media_items']['Row'], 'id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['media_items']['Insert']>;
       };
       // Legacy type aliases kept only so unrefactored routes continue compiling cleanly
       projects: {

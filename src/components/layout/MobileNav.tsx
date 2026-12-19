@@ -36,16 +36,21 @@ export function MobileNav() {
                 title="NEX AI — Coming Soon"
               >
                 <div className="relative">
-                  <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-cyan-400 via-sky-500 to-blue-600 opacity-75 blur-md pointer-events-none" />
-                  <div className="relative w-14 h-14 rounded-full overflow-hidden border-[2.5px] border-cyan-400 shadow-[0_0_24px_rgba(0,212,255,0.85)] bg-black">
-                    <img
-                      src="/images/anime/nex-coming-soon.jpg"
-                      alt="NEX AI"
-                      className="w-full h-full object-cover"
+                  <div className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-cyan-400 via-sky-500 to-blue-600 opacity-90 blur-md group-hover:opacity-100 transition-opacity animate-pulse pointer-events-none" />
+                  <div className="relative w-14 h-14 rounded-full overflow-hidden border-[2.5px] border-cyan-400 shadow-[0_0_28px_rgba(0,212,255,0.95)] bg-black flex items-center justify-center p-0.5">
+                    <video
+                      src="/nex-ai.mp4"
+                      poster="/images/anime/nex-coming-soon.jpg"
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      preload="auto"
+                      className="w-full h-full object-cover rounded-full pointer-events-none"
                     />
                   </div>
                 </div>
-                <span className="text-[9px] font-mono font-extrabold text-cyan-300 mt-1 tracking-wider uppercase">
+                <span className="text-[10px] font-mono font-extrabold text-cyan-300 mt-1 tracking-wider uppercase drop-shadow-[0_0_8px_rgba(0,212,255,0.8)]">
                   NEX AI
                 </span>
               </Link>

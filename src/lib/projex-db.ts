@@ -12,6 +12,7 @@ export type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 export type RoundWinnerRow = Database['public']['Tables']['round_winners']['Row'];
 export type SavedContactRow = Database['public']['Tables']['saved_contacts']['Row'];
 export type RabinjathonUpdateRow = Database['public']['Tables']['rabinjathon_updates']['Row'];
+export type MediaItemRow = Database['public']['Tables']['media_items']['Row'];
 
 export interface TeamWithMembers extends TeamRow {
   members: ProfileRow[];
@@ -279,6 +280,30 @@ export async function fetchTeamByUsername(username: string): Promise<TeamWithMem
     members: memberList,
     memberCount: memberList.length,
   };
+}
+
+export async function setTeamRabinjathonFlag(teamId: string, participating: boolean): Promise<void> {
+  const supabase = createClient();
+  if (!supabase) throw new Error('Backend service is not configured yet.');
+  const { error } = await (supabase.from('teams') as any)
+    .update({ is_rabinjathon_prime_1: participating })
+    .eq('id', teamId);
+  if (error) throw error;
+}
+
+export async function fetchMediaItems(): Promise<MediaItemRow[]> {
+  const supabase = createClient();
+  if (!supabase) return [];
+  try {
+    const { data, error } = await (supabase.from('media_items') as any)
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false });
+    if (error || !data) return [];
+    return data as MediaItemRow[];
+  } catch {
+    return [];
+  }
 }
 
 export async function isUsernameAvailable(username: string): Promise<boolean> {
