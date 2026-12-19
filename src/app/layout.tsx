@@ -5,7 +5,7 @@ import { Footer } from '@/components/layout/Footer';
 import { MobileNav } from '@/components/layout/MobileNav';
 import { LogoIntroSplash } from '@/components/layout/LogoIntroSplash';
 import { InstallPwaPrompt } from '@/components/layout/InstallPwaPrompt';
-import { AnimeFloatingCompanion } from '@/components/anime/AnimeFloatingCompanion';
+import { AuthProvider } from '@/components/providers/AuthProvider';
 
 export const viewport: Viewport = {
   themeColor: '#000000',
@@ -17,11 +17,11 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'RABINJA Projex — Project Intelligence & Showcase Platform',
+    default: 'RABINJA Projex — Teams, Live Competitions & Innovation Arena',
     template: '%s | RABINJA Projex',
   },
-  description: 'Discover, evaluate, and showcase the most innovative projects in India. Powered by NEX AI — the first AI judge designed for engineering competitions.',
-  keywords: ['project showcase', 'innovation', 'Rabinjathon', 'NEX AI', 'judge evaluation', 'engineering portfolio', 'hackathon'],
+  description: 'Create your unique builder profile and team page, explore participating teams and round winners, discover live global hackathons, and get early Rabinjathon updates.',
+  keywords: ['RABINJA Projex', 'Rabinjathon', 'hackathons', 'teams', 'global competitions', 'innovation'],
   metadataBase: new URL('https://rabinja-projex.rabinjasquad.workers.dev'),
   applicationName: 'RABINJA Projex',
   appleWebApp: {
@@ -70,23 +70,16 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="RABINJA Projex" />
-        {/* Google AdSense Script (Automatic when NEXT_PUBLIC_ADSENSE_CLIENT_ID is provided) */}
-        {process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID && (
-          <script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID}`}
-            crossOrigin="anonymous"
-          />
-        )}
       </head>
       <body className="min-h-full flex flex-col bg-bg-primary text-text-primary antialiased mobile-nav-offset overflow-x-hidden w-full max-w-full">
-        <LogoIntroSplash />
-        <InstallPwaPrompt />
-        <Header />
-        <main className="flex-1 flex flex-col w-full max-w-full overflow-x-hidden">{children}</main>
-        <Footer />
-        <AnimeFloatingCompanion />
-        <MobileNav />
+        <AuthProvider>
+          <LogoIntroSplash />
+          <InstallPwaPrompt />
+          <Header />
+          <main className="flex-1 flex flex-col w-full max-w-full overflow-x-hidden">{children}</main>
+          <Footer />
+          <MobileNav />
+        </AuthProvider>
       </body>
     </html>
   );

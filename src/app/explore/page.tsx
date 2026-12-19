@@ -1,295 +1,307 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
-  Search, Flame, Sparkles, Trophy,
-  Compass, Award, Layers
+  Trophy, Users, Search, Bookmark, BookmarkCheck,
+  ArrowRight, Loader2, Sparkles, Compass
 } from 'lucide-react';
-import { ALL_SHOWCASE_PROJECTS, RABINJATHON_PROJECTS, type ProjectItem } from '@/lib/sample-data';
-import { MobileProjectCard } from '@/components/project/MobileProjectCard';
-import { MostInterestedHero } from '@/components/project/MostInterestedHero';
-import { apiFetchProjects, getStoredUser, openFakeGoogleAuthModal, type AuthUser } from '@/lib/api-client';
-
-const SEGMENT_TABS = [
-  { key: 'rabinjathon_prime', label: '🏆 Rabinjathon: Prime 1.0', icon: Trophy },
-  { key: 'rabinja_brand', label: '⭐ RABINJA Originals', icon: Sparkles },
-  { key: 'all', label: 'All Projects', icon: Compass },
-  { key: 'trending', label: 'Most Voted', icon: Flame },
-];
-
-const TRACK_CHIPS = [
-  'All Tracks', 'RABINJA Original', 'Hardware & IoT', 'Health & Mind', 'FinTech', 'Social & Neural', 'IP & Security'
-];
+import { useAuth } from '@/components/providers/AuthProvider';
+import {
+  fetchAllTeamsWithCounts,
+  fetchRoundWinners,
+  fetchSavedTeamIds,
+  toggleSaveTeam,
+  subscribeToTable,
+  type TeamWithMembers,
+  type RoundWinnerRow,
+} from '@/lib/projex-db';
 
 export default function ExplorePage() {
-  const [activeTab, setActiveTab] = useState('rabinjathon_prime');
-  const [selectedTrack, setSelectedTrack] = useState('All Tracks');
-  const [query, setQuery] = useState('');
-  const [projectsList, setProjectsList] = useState<ProjectItem[]>(ALL_SHOWCASE_PROJECTS);
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const router = useRouter();
+  const { session } = useAuth();
 
-  // Fetch live projects and auth state
-  useEffect(() => {
-    apiFetchProjects().then((projs) => {
-      if (projs && projs.length > 0) {
-        setProjectsList(projs);
-      }
-    });
-    const syncAuth = () => setAuthUser(getStoredUser());
-    syncAuth();
-    window.addEventListener('rabinja-auth-change', syncAuth);
-    return () => window.removeEventListener('rabinja-auth-change', syncAuth);
+  const [tab, setTab] = useState<'teams' | 'winners'>('teams');
+  const [search, setSearch] = useState('');
+  const [teams, setTeams] = useState<TeamWithMembers[]>([]);
+  const [winners, setWinners] = useState<RoundWinnerRow[]>([]);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadData = useCallback(async () => {
+    const [teamList, winnerList] = await Promise.all([
+      fetchAllTeamsWithCounts(),
+      fetchRoundWinners(),
+    ]);
+    setTeams(teamList);
+    setWinners(winnerList);
+    setLoading(false);
   }, []);
 
-  const filtered = useMemo(() => {
-    let list = [...projectsList];
+  useEffect(() => {
+    loadData();
+    const unsubTeams = subscribeToTable('teams', loadData);
+    const unsubWinners = subscribeToTable('round_winners', loadData);
+    return () => {
+      unsubTeams();
+      unsubWinners();
+    };
+  }, [loadData]);
 
-    // Filter by tab
-    if (activeTab === 'rabinjathon_prime') {
-      list = list.filter((p) => p.event_id === 'evt-rabinjathon-prime-1');
-    } else if (activeTab === 'rabinja_brand') {
-      list = list.filter((p) => p.is_rabinja_brand || p.category === 'RABINJA Original');
-    } else if (activeTab === 'trending') {
-      list = list.sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0));
+  useEffect(() => {
+    if (!session?.userId) {
+      setSavedIds([]);
+      return;
     }
+    fetchSavedTeamIds(session.userId).then(setSavedIds);
+  }, [session?.userId]);
 
-    // Filter by track chip
-    if (selectedTrack !== 'All Tracks') {
-      if (selectedTrack === 'RABINJA Original') {
-        list = list.filter((p) => p.is_rabinja_brand || p.category === 'RABINJA Original');
-      } else {
-        const t = selectedTrack.toLowerCase();
-        list = list.filter((p) =>
-          p.category.toLowerCase().includes(t) ||
-          p.tags.some((tag) => tag.toLowerCase().includes(t))
-        );
-      }
+  const filteredTeams = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return teams;
+    return teams.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.username.toLowerCase().includes(q) ||
+        (t.track || '').toLowerCase().includes(q)
+    );
+  }, [teams, search]);
+
+  const handleToggleSave = async (e: React.MouseEvent, teamId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!session) {
+      router.push('/auth/login');
+      return;
     }
-
-    // Search query filter
-    if (query.trim()) {
-      const q = query.toLowerCase();
-      list = list.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.subtitle?.toLowerCase().includes(q) ||
-          p.team_name.toLowerCase().includes(q) ||
-          p.tags.some((t) => t.toLowerCase().includes(q)) ||
-          p.tech_stack.some((ts) => ts.toLowerCase().includes(q))
-      );
-    }
-
-    return list;
-  }, [activeTab, selectedTrack, query, projectsList]);
+    const nowSaved = await toggleSaveTeam(session.userId, teamId);
+    setSavedIds((prev) =>
+      nowSaved ? [...prev, teamId] : prev.filter((id) => id !== teamId)
+    );
+  };
 
   return (
-    <div className="min-h-screen bg-black text-white pb-24 pt-2 sm:pt-4">
-      {/* ── Brand Header Banner ── */}
-      <div className="px-3 sm:px-4 pt-1 pb-2 max-w-4xl mx-auto">
-        <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#05070E] via-zinc-950 to-[#05070E] border border-cyan-500/30 flex items-center justify-between gap-3 shadow-[0_0_30px_rgba(0,212,255,0.12)]">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl overflow-hidden bg-black border border-cyan-400/50 p-1 shrink-0 flex items-center justify-center">
-              <img src="/logo.png" alt="RABINJA" className="w-full h-full object-contain" />
+    <div className="min-h-screen bg-black pb-28">
+      {/* Anime Hero Header */}
+      <section className="relative overflow-hidden border-b border-cyan-500/20">
+        <img
+          src="/images/anime/explore-teams.jpg"
+          alt="Participating Teams Arena"
+          className="absolute inset-0 w-full h-full object-cover opacity-35"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/75 to-black/40" />
+
+        <div className="container-page relative z-10 py-10 sm:py-14">
+          <div className="max-w-2xl space-y-3">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/70 border border-cyan-400/40 text-[11px] font-mono text-cyan-300">
+              <Compass size={13} /> EXPLORE // WINNERS &amp; TEAMS
             </div>
-            <div>
-              <span className="text-xs font-mono font-bold text-white uppercase tracking-wider block">
-                RABINJA LABS // SHOWCASE & RABINJATHON PRIME 1.0
-              </span>
-              <span className="text-[10px] text-zinc-400 font-mono">
-                Open to browse • Sign in with Google (Accounts 1–3) to vote, discuss & claim certificates
-              </span>
-            </div>
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-white leading-tight">
+              Round Winners &amp; <span className="text-cyan-400">Participating Teams</span>
+            </h1>
+            <p className="text-sm sm:text-base text-zinc-300 leading-relaxed">
+              Browse real teams competing in RABINJA Projex and track official round winners as they are announced live.
+            </p>
           </div>
-          {authUser ? (
-            <Link
-              href="/certificates"
-              className="btn btn-ghost text-[11px] font-mono text-amber-300 border border-amber-500/40 hover:border-amber-400 py-1.5 px-3 shrink-0 flex items-center gap-1.5"
-            >
-              <Award size={13} />
-              <span>Certificate ({authUser.accountLabel || authUser.displayName}) →</span>
-            </Link>
-          ) : (
+
+          {/* Segment Tabs */}
+          <div className="mt-7 inline-flex p-1 rounded-2xl bg-black/80 border border-zinc-800 backdrop-blur-md">
             <button
               type="button"
-              onClick={() => openFakeGoogleAuthModal('vote, comment, discuss, or download certificates')}
-              className="btn btn-ghost text-[11px] font-mono text-cyan-400 border border-cyan-500/30 hover:border-cyan-400 py-1.5 px-3 shrink-0"
+              onClick={() => setTab('teams')}
+              className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                tab === 'teams'
+                  ? 'bg-cyan-400 text-black shadow-[0_0_16px_rgba(0,212,255,0.35)]'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
             >
-              Sign In (Google 1/2/3) →
+              <Users size={15} />
+              <span>Participating Teams</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${tab === 'teams' ? 'bg-black/15 text-black' : 'bg-zinc-800 text-zinc-300'}`}>
+                {teams.length}
+              </span>
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => setTab('winners')}
+              className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                tab === 'winners'
+                  ? 'bg-amber-400 text-black shadow-[0_0_16px_rgba(245,158,11,0.35)]'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <Trophy size={15} />
+              <span>Round Winners</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${tab === 'winners' ? 'bg-black/15 text-black' : 'bg-zinc-800 text-zinc-300'}`}>
+                {winners.length}
+              </span>
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* ── Search Bar Input ── */}
-      <div className="px-3 sm:px-4 pt-2 pb-2 max-w-4xl mx-auto">
-        <div className="relative flex items-center">
-          <Search size={16} className="absolute left-3.5 text-cyan-400 pointer-events-none" />
-          <input
-            id="explore-search-input"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search projects: Projex, Therapist, Smart Desk, Pet Shield..."
-            className="w-full bg-[#05070E] border border-cyan-500/30 rounded-2xl pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_15px_rgba(0,212,255,0.25)] transition-all font-mono"
-          />
-        </div>
-      </div>
-
-      {/* ── Segmented Top Tabs ── */}
-      <div className="max-w-4xl mx-auto px-3 sm:px-4 mt-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-zinc-800/80 pb-2">
-          {SEGMENT_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all active:scale-95 ${
-                  isActive
-                    ? 'bg-cyan-400 text-black shadow-[0_0_15px_rgba(0,212,255,0.5)]'
-                    : 'text-zinc-400 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800/80'
-                }`}
-              >
-                <Icon size={13} className={isActive ? 'text-black' : 'text-cyan-400'} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── Secondary Domain Filter Chips ── */}
-      <div className="max-w-4xl mx-auto px-3 sm:px-4 mt-2.5 mb-4">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-          {TRACK_CHIPS.map((chip) => {
-            const isSelected = selectedTrack === chip;
-            return (
-              <button
-                key={chip}
-                onClick={() => setSelectedTrack(chip)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-mono whitespace-nowrap transition-all active:scale-95 ${
-                  isSelected
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 font-bold'
-                    : 'bg-zinc-950 text-zinc-400 border border-zinc-800 hover:border-zinc-700'
-                }`}
-              >
-                {chip}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ── Rabinjathon Prime 1.0 Winners Podium Banner ── */}
-      {!query && activeTab === 'rabinjathon_prime' && (
-        <div className="max-w-4xl mx-auto px-3 sm:px-4 mb-5">
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-950/30 via-[#05070E] to-cyan-950/20 border border-amber-500/40 shadow-[0_0_30px_rgba(245,158,11,0.12)] space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-amber-300 uppercase tracking-widest">
-                  <Trophy size={12} className="text-amber-400" />
-                  <span>RABINJATHON: PRIME EDITION 1.0 // OFFICIAL WINNERS</span>
-                </div>
-                <h2 className="font-display text-base sm:text-lg font-extrabold text-white mt-0.5">
-                  Winners & Round 1–3 Verified Submissions
-                </h2>
+      <div className="container-page py-8 sm:py-10 space-y-6">
+        {loading ? (
+          <div className="py-20 flex flex-col items-center justify-center text-zinc-400 gap-3">
+            <Loader2 size={28} className="animate-spin text-cyan-400" />
+            <span className="text-xs font-mono">Loading live data…</span>
+          </div>
+        ) : tab === 'winners' ? (
+          /* ── ROUND WINNERS TAB ── */
+          winners.length === 0 ? (
+            <div className="max-w-xl mx-auto py-16 px-6 rounded-3xl bg-[#050811] border border-dashed border-amber-500/30 text-center space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto">
+                <Trophy size={26} />
               </div>
+              <h2 className="font-display text-xl font-bold text-white">No Round Winners Yet</h2>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                This arena stays clean with zero sample or fake winners. Official winners will appear here live as each competition round concludes.
+              </p>
               <Link
-                href="/certificates"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-300 hover:text-white text-[11px] font-mono font-bold shrink-0"
+                href="/events"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-400 text-black font-bold text-xs sm:text-sm hover:bg-amber-300 transition-colors"
               >
-                <Award size={13} />
-                <span>Download Certificates →</span>
+                View Live Competitions <ArrowRight size={15} />
               </Link>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {RABINJATHON_PROJECTS.filter((p) => p.rank && p.rank <= 3).map((winner) => (
-                <Link
-                  key={winner.id}
-                  href={`/explore/${winner.slug}`}
-                  className={`p-3 rounded-xl border transition-all text-left flex flex-col justify-between gap-2 ${
-                    winner.rank === 1
-                      ? 'bg-amber-950/30 border-amber-400/60 hover:border-amber-300'
-                      : winner.rank === 2
-                      ? 'bg-cyan-950/25 border-cyan-500/40 hover:border-cyan-400'
-                      : 'bg-zinc-950/80 border-zinc-700 hover:border-zinc-500'
-                  }`}
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {winners.map((w) => (
+                <div
+                  key={w.id}
+                  className="p-5 rounded-2xl bg-[#050811] border border-amber-500/30 hover:border-amber-400/60 transition-all space-y-4"
                 >
-                  <div>
-                    <div className="flex items-center justify-between text-[10px] font-mono font-bold mb-1">
-                      <span className={winner.rank === 1 ? 'text-amber-300' : winner.rank === 2 ? 'text-cyan-300' : 'text-emerald-300'}>
-                        {winner.rank === 1 ? '🏆 1ST PLACE' : winner.rank === 2 ? '🥈 2ND PLACE' : '🥉 3RD PLACE'}
-                      </span>
-                      <span className="text-zinc-400">{winner.nex_score}/100</span>
-                    </div>
-                    <div className="font-display text-sm font-bold text-white line-clamp-1">
-                      {winner.title}
-                    </div>
-                    <div className="text-[10px] font-mono text-zinc-400">
-                      {winner.team_name}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2.5 py-1 rounded-full bg-amber-950/60 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-bold uppercase">
+                      Round {w.round_number} • #{w.rank}
+                    </span>
+                    <span className="text-[11px] font-mono text-zinc-400 truncate">{w.event_name}</span>
+                  </div>
+
+                  <div className="flex items-center gap-3.5">
+                    {w.team_logo_url ? (
+                      <img
+                        src={w.team_logo_url}
+                        alt={w.team_name}
+                        className="w-12 h-12 rounded-xl object-cover border border-amber-400/40 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                        <Trophy size={20} />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <h3 className="font-display font-bold text-white text-base truncate">{w.team_name}</h3>
+                      <p className="text-xs font-mono text-amber-300 truncate">{w.award_title}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 text-[10px] font-mono text-cyan-300">
-                    <Layers size={10} />
-                    <span>Inspect R1–R3 Rounds →</span>
-                  </div>
-                </Link>
+
+                  {w.summary && <p className="text-xs text-zinc-400 leading-relaxed">{w.summary}</p>}
+
+                  {w.team_username && (
+                    <Link
+                      href={`/team?u=${encodeURIComponent(w.team_username)}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-cyan-400 hover:text-cyan-300"
+                    >
+                      View Team Page <ArrowRight size={13} />
+                    </Link>
+                  )}
+                </div>
               ))}
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Most Interested Hero ── */}
-      {!query && activeTab !== 'rabinja_brand' && activeTab !== 'rabinjathon_prime' && (
-        <div className="max-w-4xl mx-auto">
-          <MostInterestedHero projects={projectsList} />
-        </div>
-      )}
-
-      {/* ── Main 2-Column Mobile Grid ── */}
-      <div className="max-w-4xl mx-auto px-3 sm:px-4">
-        <div className="flex items-center justify-between mb-3 px-1">
-          <span className="text-xs font-mono text-zinc-400 uppercase tracking-wider">
-            {filtered.length} {filtered.length === 1 ? 'Innovation' : 'Innovations'}
-          </span>
-          <span className="text-[11px] text-cyan-400 font-mono font-medium">
-            RABINJA Brand Ecosystem
-          </span>
-        </div>
-
-        {filtered.length === 0 ? (
-          <div className="text-center py-16 px-4 bg-zinc-950/60 rounded-3xl border border-zinc-800/80 my-4">
-            <Compass size={36} className="mx-auto text-zinc-600 mb-3" />
-            <h3 className="font-display text-base font-bold text-white mb-1">
-              No Projects Found
-            </h3>
-            <p className="text-xs text-zinc-400 max-w-sm mx-auto mb-4 leading-relaxed font-mono">
-              Try adjusting your search terms or switch category filter.
-            </p>
-            <button
-              onClick={() => {
-                setActiveTab('rabinja_brand');
-                setSelectedTrack('All Tracks');
-                setQuery('');
-              }}
-              className="btn btn-secondary text-xs py-2 px-3 font-mono"
-            >
-              Reset to RABINJA Originals
-            </button>
-          </div>
+          )
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-            {filtered.map((proj, idx) => (
-              <MobileProjectCard
-                key={proj.id}
-                project={proj}
-                featured={proj.status === 'featured'}
+          /* ── PARTICIPATING TEAMS TAB ── */
+          <div className="space-y-6">
+            {/* Search bar */}
+            <div className="relative max-w-md">
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-cyan-400 pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search teams by name, @handle, or track…"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#050811] border border-zinc-800 focus:border-cyan-400 focus:outline-none text-sm text-white placeholder:text-zinc-500"
               />
-            ))}
+            </div>
+
+            {filteredTeams.length === 0 ? (
+              <div className="max-w-xl mx-auto py-16 px-6 rounded-3xl bg-[#050811] border border-dashed border-cyan-500/30 text-center space-y-4">
+                <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 mx-auto">
+                  <Sparkles size={26} />
+                </div>
+                <h2 className="font-display text-xl font-bold text-white">
+                  {search ? 'No teams match your search' : 'Be the First Team Here'}
+                </h2>
+                <p className="text-sm text-zinc-400 leading-relaxed">
+                  {search
+                    ? 'Try a different team name or handle.'
+                    : 'No sample or fake teams are shown. Create your account and register your real team (even solo) to claim the first spot!'}
+                </p>
+                {!search && (
+                  <Link
+                    href={session ? '/onboarding' : '/auth/signup'}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-400 text-black font-bold text-xs sm:text-sm hover:bg-cyan-300 transition-colors"
+                  >
+                    Create Your Team Page <ArrowRight size={15} />
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredTeams.map((t) => {
+                  const isSaved = savedIds.includes(t.id);
+                  return (
+                    <Link
+                      key={t.id}
+                      href={`/team?u=${encodeURIComponent(t.username)}`}
+                      className="group p-5 rounded-2xl bg-[#050811] border border-zinc-800 hover:border-cyan-400/60 transition-all flex flex-col justify-between gap-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <img
+                            src={t.logo_url}
+                            alt={t.name}
+                            className="w-14 h-14 rounded-2xl object-cover border border-cyan-500/30 shrink-0 bg-black"
+                          />
+                          <div className="min-w-0">
+                            <h3 className="font-display font-bold text-white text-base group-hover:text-cyan-300 transition-colors truncate">
+                              {t.name}
+                            </h3>
+                            <p className="text-xs font-mono text-cyan-400 truncate">@{t.username}</p>
+                            <p className="text-[11px] text-zinc-400 mt-1 flex items-center gap-1">
+                              <Users size={12} /> {t.memberCount} {t.memberCount === 1 ? 'member' : 'members'}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleSave(e, t.id)}
+                          aria-label={isSaved ? 'Remove from saved teams' : 'Save team'}
+                          className={`p-2 rounded-xl border transition-colors shrink-0 cursor-pointer ${
+                            isSaved
+                              ? 'bg-cyan-950/60 border-cyan-400/50 text-cyan-300'
+                              : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white'
+                          }`}
+                        >
+                          {isSaved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-3 border-t border-zinc-900 text-xs">
+                        <span className="text-zinc-500 font-mono truncate">
+                          {t.track || 'Open Innovation'}
+                        </span>
+                        <span className="text-cyan-400 font-mono font-bold group-hover:translate-x-0.5 transition-transform shrink-0">
+                          Open →
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>

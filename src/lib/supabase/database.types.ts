@@ -1,188 +1,251 @@
 // ============================================================
-// RABINJA PROJEX — Full Database Type Definitions
+// RABINJA PROJEX — Production Supabase Database Type Definitions
 // ============================================================
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
+export interface CompetitionRound {
+  name: string;
+  dates: string;
+  desc: string;
+}
+
 export interface Database {
   public: {
     Tables: {
+      teams: {
+        Row: {
+          id: string;
+          created_at: string;
+          updated_at: string;
+          name: string;
+          username: string;
+          logo_url: string;
+          bio: string | null;
+          track: string | null;
+          created_by: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          username: string;
+          logo_url: string;
+          bio?: string | null;
+          track?: string | null;
+          created_by: string;
+        };
+        Update: {
+          name?: string;
+          username?: string;
+          logo_url?: string;
+          bio?: string | null;
+          track?: string | null;
+        };
+      };
       profiles: {
         Row: {
           id: string;
           created_at: string;
           updated_at: string;
-          phone: string;
           display_name: string;
           username: string;
           avatar_url: string | null;
-          team_name: string | null;
+          team_id: string | null;
+          role: 'member' | 'lead' | 'judge' | 'admin';
           bio: string | null;
-          role: 'user' | 'judge' | 'admin';
-          is_verified: boolean;
+          contact_email: string | null;
+          contact_github: string | null;
+          contact_linkedin: string | null;
+          contact_discord: string | null;
+          early_updates_opt_in: boolean;
+          onboarding_completed: boolean;
         };
-        Insert: Omit<Database['public']['Tables']['profiles']['Row'], 'created_at' | 'updated_at'>;
-        Update: Partial<Database['public']['Tables']['profiles']['Insert']>;
+        Insert: {
+          id: string;
+          display_name: string;
+          username: string;
+          avatar_url?: string | null;
+          team_id?: string | null;
+          role?: 'member' | 'lead' | 'judge' | 'admin';
+          bio?: string | null;
+          contact_email?: string | null;
+          contact_github?: string | null;
+          contact_linkedin?: string | null;
+          contact_discord?: string | null;
+          early_updates_opt_in?: boolean;
+          onboarding_completed?: boolean;
+        };
+        Update: {
+          display_name?: string;
+          username?: string;
+          avatar_url?: string | null;
+          team_id?: string | null;
+          bio?: string | null;
+          contact_email?: string | null;
+          contact_github?: string | null;
+          contact_linkedin?: string | null;
+          contact_discord?: string | null;
+          early_updates_opt_in?: boolean;
+          onboarding_completed?: boolean;
+        };
       };
-      projects: {
+      competitions: {
         Row: {
           id: string;
-          created_at: string;
-          updated_at: string;
-          slug: string;
-          title: string;
-          subtitle: string | null;
-          description: string;
-          thumbnail_url: string | null;
-          demo_url: string | null;
-          repo_url: string | null;
-          video_url: string | null;
-          tech_stack: string[];
-          category: string;
-          tags: string[];
-          event_id: string | null;
-          team_name: string;
-          team_members: string[];
-          status: 'draft' | 'published' | 'featured' | 'archived';
-          views: number;
-          vote_count: number;
-        };
-        Insert: Omit<Database['public']['Tables']['projects']['Row'], 'created_at' | 'updated_at' | 'views' | 'vote_count'>;
-        Update: Partial<Database['public']['Tables']['projects']['Insert']>;
-      };
-      events: {
-        Row: {
-          id: string;
-          created_at: string;
           slug: string;
           name: string;
+          organizer: string;
+          country: string;
+          country_code: string;
+          flag: string;
+          logo_url: string | null;
+          mode: 'Online' | 'In-Person' | 'Hybrid';
+          status: 'Registration Open' | 'Upcoming' | 'Ongoing' | 'Closed';
+          team_size: string;
+          domain: string;
+          registration_deadline: string;
+          dates: string;
+          prize: string;
+          brief: string;
           description: string;
-          rules: string | null;
-          criteria: Json | null;
-          banner_url: string | null;
-          start_date: string;
-          end_date: string;
-          submission_deadline: string | null;
-          status: 'upcoming' | 'active' | 'judging' | 'completed';
-          prize_pool: string | null;
-          max_teams: number | null;
+          external_url: string;
+          is_rabinja_official: boolean;
+          rounds: Json | null;
+          eligibility: string[] | null;
+          rules: string[] | null;
+          updated_at: string;
         };
-        Insert: Omit<Database['public']['Tables']['events']['Row'], 'created_at'>;
-        Update: Partial<Database['public']['Tables']['events']['Insert']>;
+        Insert: Omit<Database['public']['Tables']['competitions']['Row'], 'updated_at'>;
+        Update: Partial<Database['public']['Tables']['competitions']['Insert']>;
       };
-      votes: {
+      round_winners: {
+        Row: {
+          id: string;
+          announced_at: string;
+          event_slug: string;
+          event_name: string;
+          round_number: number;
+          round_title: string;
+          rank: number;
+          award_title: string;
+          team_id: string | null;
+          team_name: string;
+          team_username: string | null;
+          team_logo_url: string | null;
+          summary: string | null;
+        };
+        Insert: Omit<Database['public']['Tables']['round_winners']['Row'], 'id' | 'announced_at'>;
+        Update: Partial<Database['public']['Tables']['round_winners']['Insert']>;
+      };
+      saved_teams: {
         Row: {
           id: string;
           created_at: string;
           user_id: string;
-          project_id: string;
+          team_id: string;
         };
-        Insert: Omit<Database['public']['Tables']['votes']['Row'], 'id' | 'created_at'>;
+        Insert: {
+          user_id: string;
+          team_id: string;
+        };
+        Update: never;
+      };
+      saved_contacts: {
+        Row: {
+          id: string;
+          created_at: string;
+          user_id: string;
+          contact_profile_id: string | null;
+          display_name: string;
+          username: string | null;
+          team_name: string | null;
+          contact_email: string | null;
+          contact_github: string | null;
+          contact_linkedin: string | null;
+          contact_discord: string | null;
+          notes: string | null;
+        };
+        Insert: {
+          user_id: string;
+          contact_profile_id?: string | null;
+          display_name: string;
+          username?: string | null;
+          team_name?: string | null;
+          contact_email?: string | null;
+          contact_github?: string | null;
+          contact_linkedin?: string | null;
+          contact_discord?: string | null;
+          notes?: string | null;
+        };
+        Update: {
+          display_name?: string;
+          username?: string | null;
+          team_name?: string | null;
+          contact_email?: string | null;
+          contact_github?: string | null;
+          contact_linkedin?: string | null;
+          contact_discord?: string | null;
+          notes?: string | null;
+        };
+      };
+      rabinjathon_updates: {
+        Row: {
+          id: string;
+          created_at: string;
+          title: string;
+          summary: string;
+          tag: 'Early Update' | 'Offer' | 'Round Alert' | 'Announcement';
+          action_label: string | null;
+          action_url: string | null;
+          is_active: boolean;
+        };
+        Insert: Omit<Database['public']['Tables']['rabinjathon_updates']['Row'], 'id' | 'created_at'>;
+        Update: Partial<Database['public']['Tables']['rabinjathon_updates']['Insert']>;
+      };
+      // Legacy type aliases kept only so unrefactored routes continue compiling cleanly
+      projects: {
+        Row: {
+          tech_stack: string[];
+          tags: string[];
+          team_members: string[];
+          [key: string]: any;
+        };
+        Insert: Record<string, any>;
+        Update: Record<string, any>;
+      };
+      events: {
+        Row: Record<string, any>;
+        Insert: Record<string, any>;
+        Update: Record<string, any>;
+      };
+      votes: {
+        Row: Record<string, any>;
+        Insert: Record<string, any>;
         Update: never;
       };
       ratings: {
-        Row: {
-          id: string;
-          created_at: string;
-          user_id: string;
-          project_id: string;
-          user_name: string;
-          rating: number;
-          review: string | null;
-        };
-        Insert: Omit<Database['public']['Tables']['ratings']['Row'], 'id' | 'created_at'>;
-        Update: Partial<Omit<Database['public']['Tables']['ratings']['Insert'], 'id' | 'created_at'>>;
+        Row: Record<string, any>;
+        Insert: Record<string, any>;
+        Update: Record<string, any>;
       };
       comments: {
-        Row: {
-          id: string;
-          created_at: string;
-          updated_at: string;
-          project_id: string;
-          user_id: string;
-          parent_id: string | null;
-          body: string;
-          is_deleted: boolean;
-        };
-        Insert: Omit<Database['public']['Tables']['comments']['Row'], 'id' | 'created_at' | 'updated_at' | 'is_deleted'>;
-        Update: Partial<Pick<Database['public']['Tables']['comments']['Row'], 'body'>>;
+        Row: Record<string, any>;
+        Insert: Record<string, any>;
+        Update: Record<string, any>;
       };
       discussions: {
-        Row: {
-          id: string;
-          created_at: string;
-          updated_at: string;
-          project_id: string;
-          user_id: string;
-          title: string;
-          body: string;
-          category: 'question' | 'feedback' | 'idea' | 'general';
-          reply_count: number;
-          upvote_count: number;
-        };
-        Insert: Omit<Database['public']['Tables']['discussions']['Row'], 'id' | 'created_at' | 'updated_at' | 'reply_count' | 'upvote_count'>;
-        Update: Partial<Pick<Database['public']['Tables']['discussions']['Row'], 'title' | 'body' | 'category'>>;
-      };
-      evaluations: {
-        Row: {
-          id: string;
-          created_at: string;
-          project_id: string;
-          judge_id: string;
-          event_id: string;
-          scores: Json;
-          total_score: number;
-          feedback: string | null;
-          is_final: boolean;
-        };
-        Insert: Omit<Database['public']['Tables']['evaluations']['Row'], 'id' | 'created_at'>;
-        Update: never;
-      };
-      nex_workspaces: {
-        Row: {
-          id: string;
-          created_at: string;
-          updated_at: string;
-          user_id: string;
-          project_id: string | null;
-          title: string;
-          mode: 'analysis' | 'viva' | 'general';
-          document_url: string | null;
-          document_text: string | null;
-        };
-        Insert: Omit<Database['public']['Tables']['nex_workspaces']['Row'], 'id' | 'created_at' | 'updated_at'>;
-        Update: Partial<Omit<Database['public']['Tables']['nex_workspaces']['Insert'], 'user_id'>>;
-      };
-      nex_messages: {
-        Row: {
-          id: string;
-          created_at: string;
-          workspace_id: string;
-          role: 'user' | 'assistant';
-          content: string;
-          metadata: Json | null;
-        };
-        Insert: Omit<Database['public']['Tables']['nex_messages']['Row'], 'id' | 'created_at'>;
-        Update: never;
+        Row: Record<string, any>;
+        Insert: Record<string, any>;
+        Update: Record<string, any>;
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      is_admin: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+    };
     Enums: Record<string, never>;
   };
 }
-
-// ── Convenience types ──────────────────────────────────────
-
-export type Profile       = Database['public']['Tables']['profiles']['Row'];
-export type Project       = Database['public']['Tables']['projects']['Row'];
-export type Event         = Database['public']['Tables']['events']['Row'];
-export type Vote          = Database['public']['Tables']['votes']['Row'];
-export type Comment       = Database['public']['Tables']['comments']['Row'];
-export type Discussion    = Database['public']['Tables']['discussions']['Row'];
-export type Evaluation    = Database['public']['Tables']['evaluations']['Row'];
-export type NexWorkspace  = Database['public']['Tables']['nex_workspaces']['Row'];
-export type NexMessage    = Database['public']['Tables']['nex_messages']['Row'];
-
-export type CommentWithAuthor = Comment & { profiles: Profile };
-export type ProjectWithEvent  = Project & { events: Event | null };

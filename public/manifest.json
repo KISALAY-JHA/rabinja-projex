@@ -2,7 +2,7 @@
   "id": "/",
   "name": "RABINJA Projex",
   "short_name": "Projex",
-  "description": "India's premier project intelligence, showcase and autonomous evaluation platform. Powered by NEX AI.",
+  "description": "Unique builder & team pages, live global competitions directory, and early Rabinjathon updates.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -44,17 +44,17 @@
   ],
   "shortcuts": [
     {
-      "name": "Explore Projects",
+      "name": "Explore Teams & Winners",
       "short_name": "Explore",
-      "description": "Discover trending hackathon & engineering projects",
+      "description": "Browse participating teams and round winners",
       "url": "/explore",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "NEX AI Judge",
-      "short_name": "NEX AI",
-      "description": "Evaluate projects with autonomous AI judge",
-      "url": "/nex",
+      "name": "Collections",
+      "short_name": "Saved",
+      "description": "View saved teams and player contacts",
+      "url": "/collections",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     },
     {

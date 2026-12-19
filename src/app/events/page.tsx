@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Trophy,
@@ -28,10 +28,15 @@ import {
 } from 'lucide-react';
 import { SAMPLE_EVENTS } from '@/lib/sample-data';
 import {
-  GLOBAL_EVENTS_LIST,
   COUNTRY_BOXES,
   type GlobalEventItem
 } from '@/lib/global-events-data';
+import {
+  fetchCompetitions,
+  fetchRabinjathonUpdates,
+  subscribeToTable,
+  type RabinjathonUpdateRow,
+} from '@/lib/projex-db';
 
 const primaryEvent = SAMPLE_EVENTS[0];
 
@@ -76,9 +81,36 @@ export default function EventsPage() {
   const [selectedEventModal, setSelectedEventModal] = useState<GlobalEventItem | null>(null);
   const [listModalOpen, setListModalOpen] = useState(false);
 
+  // Live competitions & updates synced from Supabase Realtime
+  const [liveEvents, setLiveEvents] = useState<GlobalEventItem[]>([]);
+  const [isLiveSynced, setIsLiveSynced] = useState(false);
+  const [updates, setUpdates] = useState<RabinjathonUpdateRow[]>([]);
+
+  const loadLiveEvents = useCallback(async () => {
+    const { events, isLive } = await fetchCompetitions();
+    setLiveEvents(events);
+    setIsLiveSynced(isLive);
+  }, []);
+
+  const loadUpdates = useCallback(async () => {
+    const data = await fetchRabinjathonUpdates();
+    setUpdates(data);
+  }, []);
+
+  useEffect(() => {
+    loadLiveEvents();
+    loadUpdates();
+    const unsubEvents = subscribeToTable('competitions', loadLiveEvents);
+    const unsubUpdates = subscribeToTable('rabinjathon_updates', loadUpdates);
+    return () => {
+      unsubEvents();
+      unsubUpdates();
+    };
+  }, [loadLiveEvents, loadUpdates]);
+
   // Filtered & Sorted events with Rabinjathon ALWAYS pinned on top
   const filteredEvents = useMemo(() => {
-    let list = [...GLOBAL_EVENTS_LIST];
+    let list = [...liveEvents];
 
     // Filter by country (Official Rabinjathon is global and always pinned)
     if (selectedCountry !== 'ALL') {
@@ -108,7 +140,7 @@ export default function EventsPage() {
       if (!a.isRabinjaOfficial && b.isRabinjaOfficial) return 1;
       return 0;
     });
-  }, [selectedCountry, selectedMode, searchQuery]);
+  }, [liveEvents, selectedCountry, selectedMode, searchQuery]);
 
 
   return (
@@ -225,27 +257,50 @@ export default function EventsPage() {
                     {primaryEvent.description}
                   </p>
 
-                  {/* Quick Phase 1 Action Links */}
+                  {/* Quick Action Links */}
                   <div className="flex flex-wrap gap-2.5 mb-4">
                     <Link
                       href="/explore"
                       className="btn btn-primary text-xs py-2 px-4 font-bold shadow-[0_0_20px_rgba(0,212,255,0.3)]"
                     >
-                      <Trophy size={13} /> Showcase, Rounds & Winners
+                      <Trophy size={13} /> Round Winners &amp; Teams
                     </Link>
                     <Link
-                      href="/certificates"
-                      className="btn btn-secondary text-xs py-2 px-4 text-amber-300 border-amber-500/40 hover:border-amber-400"
-                    >
-                      <Award size={13} /> Download Certificate
-                    </Link>
-                    <Link
-                      href="/discuss?code=GEN-001"
+                      href="/auth/signup"
                       className="btn btn-secondary text-xs py-2 px-4 text-cyan-300 border-cyan-500/30"
                     >
-                      <MessageSquare size={13} /> General Talks
+                      <Users size={13} /> Register Your Team Page
                     </Link>
                   </div>
+
+                  {/* Live Early Updates & Offers Feed (when active updates exist) */}
+                  {updates.length > 0 && (
+                    <div className="mt-4 space-y-2 max-w-2xl">
+                      {updates.slice(0, 2).map((u) => (
+                        <div
+                          key={u.id}
+                          className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-cyan-950/30 border border-cyan-500/30 text-xs"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="px-2 py-0.5 rounded-full bg-cyan-400/20 text-cyan-300 font-mono text-[10px] font-bold shrink-0">
+                              {u.tag}
+                            </span>
+                            <span className="text-white font-semibold truncate">{u.title}</span>
+                          </div>
+                          {u.action_url && (
+                            <a
+                              href={u.action_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-cyan-400 font-mono text-[11px] hover:underline shrink-0"
+                            >
+                              {u.action_label || 'View →'}
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Mobile CTA Buttons */}
                   <div className="flex flex-col gap-3 sm:flex-row lg:hidden mb-4">
@@ -435,16 +490,26 @@ export default function EventsPage() {
       {activeView === 'explore' && (
         <section className="container-page py-8 space-y-8 animate-fade-in">
           {/* Header */}
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950/60 border border-cyan-400/40 text-[10px] font-mono font-bold text-cyan-300">
-              <Globe size={13} />
-              <span>GLOBAL & NATIONAL DIRECTORY</span>
+          <div className="text-center max-w-2xl mx-auto space-y-2.5">
+            <div className="inline-flex items-center gap-2 flex-wrap justify-center">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950/60 border border-cyan-400/40 text-[10px] font-mono font-bold text-cyan-300">
+                <Globe size={13} />
+                <span>GLOBAL &amp; NATIONAL DIRECTORY</span>
+              </div>
+              <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono font-bold border ${
+                isLiveSynced
+                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                  : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+              }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${isLiveSynced ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'}`} />
+                <span>{isLiveSynced ? 'LIVE SYNC ACTIVE' : 'CURATED LISTING'}</span>
+              </div>
             </div>
             <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white">
-              Discover Active Buildathons & Hackathons
+              Discover Active Buildathons &amp; Hackathons
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400">
-              Filter by country or search for competitions worldwide. Official Rabinjathon events are always prioritized at the top.
+              We <strong className="text-zinc-200">list</strong> verified competitions worldwide — we do not host external events. Click any listing to visit the organizer’s official registration page directly.
             </p>
           </div>
 
@@ -503,7 +568,7 @@ export default function EventsPage() {
             </div>
 
             {/* Country Cards Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
               {COUNTRY_BOXES.map((country) => {
                 const isSelected = selectedCountry === country.code;
                 return (
@@ -604,7 +669,7 @@ export default function EventsPage() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-cyan-950 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-900 text-xs font-mono font-bold transition-all"
                     >
-                      <span>Spawn on Platform</span>
+                      <span>Official Link</span>
                       <ExternalLink size={12} />
                     </a>
                   </div>
@@ -716,7 +781,7 @@ export default function EventsPage() {
             {/* Action Bar */}
             <div className="pt-4 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3">
               <span className="text-[11px] font-mono text-zinc-400">
-                Spawns directly to official event host
+                Listed only — opens the organizer’s official site
               </span>
               <a
                 href={selectedEventModal.externalUrl}
@@ -724,7 +789,7 @@ export default function EventsPage() {
                 rel="noopener noreferrer"
                 className="btn btn-primary w-full sm:w-auto text-xs py-2.5 px-6 font-bold justify-center"
               >
-                <span>Spawn on Official Registration Platform</span>
+                <span>Open Official Registration Site</span>
                 <ExternalLink size={14} />
               </a>
             </div>
