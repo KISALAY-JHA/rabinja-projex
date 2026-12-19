@@ -124,22 +124,24 @@ function ExploreInner() {
   };
 
   return (
-    <div className="min-h-screen bg-black pb-28">
-      {/* ── CLEAN TOP MODE BAR (Balanced on Phone & Desktop) ── */}
-      <div className="border-b border-zinc-800/80 bg-black sticky top-14 sm:top-16 z-20 backdrop-blur-xl">
+    <div className="min-h-screen bg-black pb-36 md:pb-16">
+      {/* ── CLEAN TOP MODE BAR (Non-sticky so it never overlaps hero content on mobile) ── */}
+      <div className="border-b border-zinc-800/80 bg-[#050811] relative z-10">
         <div className="container-page">
           <div className="grid grid-cols-2 sm:inline-flex gap-0 sm:gap-2">
             <button
               type="button"
               onClick={() => setTopSection('rabinjathon')}
-              className={`relative flex items-center justify-center gap-2 px-4 sm:px-6 py-3.5 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+              className={`relative flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-3.5 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                 topSection === 'rabinjathon'
                   ? 'text-cyan-300'
                   : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
-              <Trophy size={14} className={topSection === 'rabinjathon' ? 'text-cyan-400' : ''} />
-              <span className="truncate">Explore Rabinjathon</span>
+              <Trophy size={14} className={`shrink-0 ${topSection === 'rabinjathon' ? 'text-cyan-400' : ''}`} />
+              <span className="whitespace-nowrap">
+                <span className="hidden sm:inline">Explore </span>Rabinjathon
+              </span>
               {topSection === 'rabinjathon' && (
                 <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-cyan-400 shadow-[0_0_12px_rgba(0,212,255,0.9)]" />
               )}
@@ -148,14 +150,16 @@ function ExploreInner() {
             <button
               type="button"
               onClick={() => setTopSection('innovation')}
-              className={`relative flex items-center justify-center gap-2 px-4 sm:px-6 py-3.5 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+              className={`relative flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-3.5 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                 topSection === 'innovation'
                   ? 'text-zinc-200'
                   : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
-              <Lock size={13} />
-              <span className="truncate">Explore Innovation</span>
+              <Lock size={13} className="shrink-0" />
+              <span className="whitespace-nowrap">
+                <span className="hidden sm:inline">Explore </span>Innovation
+              </span>
               {topSection === 'innovation' && (
                 <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-zinc-400" />
               )}
@@ -199,7 +203,7 @@ function ExploreInner() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/75 to-black/45" />
 
-            <div className="container-page relative z-10 py-8 sm:py-11">
+            <div className="container-page relative z-10 py-6 sm:py-10">
               <div className="flex items-center gap-3.5 sm:gap-5">
                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border-2 border-cyan-400/60 bg-black shrink-0 shadow-[0_0_24px_rgba(0,212,255,0.28)]">
                   <img

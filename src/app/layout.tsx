@@ -71,12 +71,12 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="RABINJA Projex" />
       </head>
-      <body className="min-h-full flex flex-col bg-bg-primary text-text-primary antialiased mobile-nav-offset overflow-x-hidden w-full max-w-full">
+      <body className="min-h-full flex flex-col bg-bg-primary text-text-primary antialiased mobile-nav-offset overflow-x-clip w-full max-w-full">
         <AuthProvider>
           <LogoIntroSplash />
           <InstallPwaPrompt />
           <Header />
-          <main className="flex-1 flex flex-col w-full max-w-full overflow-x-hidden">{children}</main>
+          <main className="flex-1 flex flex-col w-full max-w-full overflow-x-clip">{children}</main>
           <Footer />
           <MobileNav />
         </AuthProvider>
