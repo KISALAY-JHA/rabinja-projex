@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   User, Mail, Users, Bookmark, LogOut, Save, CheckCircle2,
-  AlertCircle, Loader2, ArrowRight, Bell, ExternalLink, Edit3, ShieldCheck
+  AlertCircle, Loader2, ArrowRight, Bell, ExternalLink, Edit3, ShieldCheck, Camera
 } from 'lucide-react';
 import { useAuth } from '@/components/providers/AuthProvider';
-import { updateMyProfile, normalizeUsername } from '@/lib/projex-db';
+import { updateMyProfile, normalizeUsername, uploadProfileAvatar, validateLogoFile } from '@/lib/projex-db';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -25,7 +25,32 @@ export default function ProfilePage() {
   const [earlyUpdates, setEarlyUpdates] = useState(true);
 
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !session) return;
+    const err = validateLogoFile(file);
+    if (err) {
+      setStatusMsg({ type: 'err', text: err.replace('Team logo', 'Profile photo') });
+      return;
+    }
+    setUploadingAvatar(true);
+    setStatusMsg(null);
+    try {
+      const publicUrl = await uploadProfileAvatar(session.userId, file);
+      await updateMyProfile(session.userId, { avatar_url: publicUrl });
+      await refresh();
+      setStatusMsg({ type: 'ok', text: 'Profile photo updated!' });
+    } catch (uploadErr: any) {
+      setStatusMsg({ type: 'err', text: uploadErr?.message || 'Could not upload profile photo.' });
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+    }
+  };
 
   useEffect(() => {
     if (!loading && session && !session.profile?.onboarding_completed) {
@@ -142,17 +167,37 @@ export default function ProfilePage() {
         <div className="container-page py-8 sm:py-12 relative z-10">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-              {session.avatarUrl ? (
-                <img
-                  src={session.avatarUrl}
-                  alt={profile?.display_name || 'Profile'}
-                  className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl object-cover border-2 border-cyan-400/60 shadow-[0_0_25px_rgba(0,212,255,0.25)] shrink-0"
+              <div className="relative shrink-0 group">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleAvatarChange}
+                  className="hidden"
+                  id="profile-avatar-upload"
                 />
-              ) : (
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-cyan-500/30 to-blue-700/40 border-2 border-cyan-400/60 flex items-center justify-center font-display font-extrabold text-3xl text-white shrink-0">
-                  {(profile?.display_name || session.email || 'R').slice(0, 1).toUpperCase()}
-                </div>
-              )}
+                {session.avatarUrl ? (
+                  <img
+                    src={session.avatarUrl}
+                    alt={profile?.display_name || 'Profile'}
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl object-cover border-2 border-cyan-400/60 shadow-[0_0_25px_rgba(0,212,255,0.25)]"
+                  />
+                ) : (
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-cyan-500/30 to-blue-700/40 border-2 border-cyan-400/60 flex items-center justify-center font-display font-extrabold text-3xl text-white">
+                    {(profile?.display_name || session.email || 'R').slice(0, 1).toUpperCase()}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={uploadingAvatar}
+                  onClick={() => avatarInputRef.current?.click()}
+                  title="Change profile photo"
+                  aria-label="Change profile photo"
+                  className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full bg-cyan-400 text-black border-2 border-black flex items-center justify-center shadow-lg hover:bg-cyan-300 active:scale-95 transition-all cursor-pointer disabled:opacity-60"
+                >
+                  {uploadingAvatar ? <Loader2 size={14} className="animate-spin" /> : <Camera size={14} />}
+                </button>
+              </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white truncate">

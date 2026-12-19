@@ -49,9 +49,30 @@ export function normalizeTeamUsername(input: string): string {
     .slice(0, 32);
 }
 
+const RESERVED_EXACT = new Set([
+  'rabinja',
+  'rabinjasquad',
+  'rabinjaprojex',
+  'rabinjalabs',
+  'admin',
+  'administrator',
+  'moderator',
+  'support',
+  'official',
+]);
+
+export function isReservedName(value: string): boolean {
+  const collapsed = (value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!collapsed) return false;
+  return collapsed.includes('rabinjathon') || RESERVED_EXACT.has(collapsed);
+}
+
 export function validateUserUsername(username: string): string | null {
   if (!/^[a-z0-9_]{3,24}$/.test(username)) {
     return 'Username must be 3–24 characters using only lowercase letters, numbers, or underscores.';
+  }
+  if (isReservedName(username)) {
+    return 'That username is reserved and cannot be used.';
   }
   return null;
 }
@@ -59,6 +80,9 @@ export function validateUserUsername(username: string): string | null {
 export function validateTeamUsername(username: string): string | null {
   if (!/^[a-z0-9_-]{2,32}$/.test(username)) {
     return 'Team username must be 2–32 characters using lowercase letters, numbers, hyphens, or underscores.';
+  }
+  if (isReservedName(username)) {
+    return 'That team username is reserved and cannot be used.';
   }
   return null;
 }
@@ -172,10 +196,39 @@ export async function fetchSessionState(): Promise<SessionState | null> {
   return {
     userId: user.id,
     email: user.email || null,
-    avatarUrl: (user.user_metadata?.avatar_url as string) || profile?.avatar_url || null,
+    avatarUrl: profile?.avatar_url || (user.user_metadata?.avatar_url as string) || null,
     profile: profile || null,
     team,
   };
+}
+
+// ── Storage: Custom Profile Avatar Upload ──
+
+export async function uploadProfileAvatar(userId: string, file: File): Promise<string> {
+  const err = validateLogoFile(file);
+  if (err) throw new Error(err.replace('Team logo', 'Profile photo'));
+
+  const supabase = createClient();
+  if (!supabase) throw new Error('Storage service is not configured yet.');
+
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+  const path = `${userId}/avatar-${Date.now()}.${ext}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from('profile-avatars')
+    .upload(path, file, {
+      cacheControl: '3600',
+      contentType: file.type,
+      upsert: true,
+    });
+
+  if (uploadError) throw uploadError;
+
+  const { data } = supabase.storage.from('profile-avatars').getPublicUrl(path);
+  if (!data?.publicUrl) {
+    throw new Error('Could not obtain uploaded profile photo URL.');
+  }
+  return data.publicUrl;
 }
 
 // ── Storage: Mandatory Team Logo Upload ──
@@ -351,6 +404,9 @@ export async function completeOnboarding(params: {
 
   const cleanDisplay = params.displayName.trim();
   if (cleanDisplay.length < 2) throw new Error('Please enter your full name (at least 2 characters).');
+  if (isReservedName(cleanDisplay)) {
+    throw new Error('That name is reserved and cannot be used.');
+  }
 
   let team: TeamRow;
 
@@ -370,6 +426,9 @@ export async function completeOnboarding(params: {
 
     const cleanTeamName = params.newTeam.name.trim();
     if (cleanTeamName.length < 2) throw new Error('Please enter a team name (at least 2 characters).');
+    if (isReservedName(cleanTeamName)) {
+      throw new Error('That team name is reserved and cannot be used.');
+    }
 
     if (!params.newTeam.logoFile) {
       throw new Error('Uploading a team logo is mandatory.');
@@ -432,6 +491,7 @@ export async function updateMyProfile(
   updates: Partial<{
     display_name: string;
     username: string;
+    avatar_url: string | null;
     bio: string | null;
     contact_email: string | null;
     contact_github: string | null;
@@ -450,6 +510,9 @@ export async function updateMyProfile(
     const err = validateUserUsername(clean);
     if (err) throw new Error(err);
     payload.username = clean;
+  }
+  if (payload.display_name && isReservedName(payload.display_name)) {
+    throw new Error('That name is reserved and cannot be used.');
   }
   if (payload.contact_github) {
     payload.contact_github = sanitizeExternalUrl(payload.contact_github);

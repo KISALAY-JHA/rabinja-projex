@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Trophy, Users, Search, Bookmark, BookmarkCheck,
-  ArrowRight, Loader2, Sparkles, Lock, Film, ShieldCheck, ChevronDown
+  ArrowRight, Loader2, Sparkles, Lock, Film, ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '@/components/providers/AuthProvider';
 import {
@@ -27,7 +27,6 @@ function ExploreInner() {
   const searchRef = useRef<HTMLInputElement>(null);
 
   const [topSection, setTopSection] = useState<'rabinjathon' | 'innovation'>('rabinjathon');
-  const [rabinjathonOpen, setRabinjathonOpen] = useState(true);
   const [tab, setTab] = useState<'teams' | 'winners' | 'media'>('teams');
 
   const [search, setSearch] = useState('');
@@ -41,7 +40,6 @@ function ExploreInner() {
     const qTab = params.get('tab');
     if (qTab === 'winners' || qTab === 'media' || qTab === 'teams') {
       setTopSection('rabinjathon');
-      setRabinjathonOpen(true);
       setTab(qTab);
     }
     if (params.get('focus') === 'search') {
@@ -81,7 +79,6 @@ function ExploreInner() {
     fetchSavedTeamIds(session.userId).then(setSavedIds);
   }, [session?.userId]);
 
-  // Separate official RABINJA SQUAD team from participating teams
   const officialSquad = useMemo(
     () =>
       teams.find(
@@ -128,47 +125,48 @@ function ExploreInner() {
 
   return (
     <div className="min-h-screen bg-black pb-28">
-      {/* ── TOP SWITCHER BAR (Directly Below Header) ── */}
-      <div className="border-b border-cyan-500/20 bg-black/95 relative z-20">
-        <div className="container-page py-3 flex flex-wrap items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setTopSection('rabinjathon');
-              setRabinjathonOpen((v) => (topSection === 'rabinjathon' ? !v : true));
-            }}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold tracking-wider uppercase transition-all cursor-pointer ${
-              topSection === 'rabinjathon'
-                ? 'bg-cyan-400 text-black shadow-[0_0_16px_rgba(0,212,255,0.4)]'
-                : 'bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-cyan-500/40'
-            }`}
-          >
-            <Trophy size={14} />
-            <span>Explore Rabinjathon</span>
-            <ChevronDown
-              size={14}
-              className={`transition-transform ${rabinjathonOpen && topSection === 'rabinjathon' ? 'rotate-180' : ''}`}
-            />
-          </button>
+      {/* ── CLEAN TOP MODE BAR (Balanced on Phone & Desktop) ── */}
+      <div className="border-b border-zinc-800/80 bg-black sticky top-14 sm:top-16 z-20 backdrop-blur-xl">
+        <div className="container-page">
+          <div className="grid grid-cols-2 sm:inline-flex gap-0 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setTopSection('rabinjathon')}
+              className={`relative flex items-center justify-center gap-2 px-4 sm:px-6 py-3.5 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                topSection === 'rabinjathon'
+                  ? 'text-cyan-300'
+                  : 'text-zinc-500 hover:text-zinc-300'
+              }`}
+            >
+              <Trophy size={14} className={topSection === 'rabinjathon' ? 'text-cyan-400' : ''} />
+              <span className="truncate">Explore Rabinjathon</span>
+              {topSection === 'rabinjathon' && (
+                <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-cyan-400 shadow-[0_0_12px_rgba(0,212,255,0.9)]" />
+              )}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setTopSection('innovation')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-mono font-bold tracking-wider uppercase transition-all cursor-pointer ${
-              topSection === 'innovation'
-                ? 'bg-zinc-900 text-zinc-200 border border-zinc-600'
-                : 'bg-zinc-950 text-zinc-500 border border-zinc-800 hover:border-zinc-700 hover:text-zinc-300'
-            }`}
-          >
-            <Lock size={13} />
-            <span>Explore Innovation</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setTopSection('innovation')}
+              className={`relative flex items-center justify-center gap-2 px-4 sm:px-6 py-3.5 text-xs sm:text-sm font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                topSection === 'innovation'
+                  ? 'text-zinc-200'
+                  : 'text-zinc-500 hover:text-zinc-300'
+              }`}
+            >
+              <Lock size={13} />
+              <span className="truncate">Explore Innovation</span>
+              {topSection === 'innovation' && (
+                <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-zinc-400" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
       {/* ── VIEW: EXPLORE INNOVATION (LOCKED — ZERO DESCRIPTION) ── */}
       {topSection === 'innovation' ? (
-        <section className="container-page py-20 sm:py-28 flex items-center justify-center">
+        <section className="container-page py-24 sm:py-32 flex items-center justify-center">
           <div className="max-w-sm w-full rounded-3xl bg-[#050811] border border-zinc-800 p-10 text-center space-y-4">
             <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-zinc-400 mx-auto">
               <Lock size={28} />
@@ -177,14 +175,11 @@ function ExploreInner() {
               Locked
             </h1>
             <p className="text-xs font-mono text-zinc-500 uppercase tracking-widest">
-              Explore Innovation • Coming Soon
+              Coming Soon
             </p>
             <button
               type="button"
-              onClick={() => {
-                setTopSection('rabinjathon');
-                setRabinjathonOpen(true);
-              }}
+              onClick={() => setTopSection('rabinjathon')}
               className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-400 text-black font-bold text-xs font-mono uppercase hover:bg-cyan-300 cursor-pointer"
             >
               Back to Rabinjathon
@@ -194,98 +189,101 @@ function ExploreInner() {
       ) : (
         /* ── VIEW: EXPLORE RABINJATHON ── */
         <>
-          {/* Hero Header */}
+          {/* Sleek Hero Header */}
           <section className="relative overflow-hidden border-b border-cyan-500/20">
             <img
               src="/images/anime/explore-teams.jpg"
               alt="Rabinjathon Arena"
-              className="absolute inset-0 w-full h-full object-cover opacity-35"
+              loading="eager"
+              className="absolute inset-0 w-full h-full object-cover opacity-30"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/75 to-black/40" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/75 to-black/45" />
 
-            <div className="container-page relative z-10 py-9 sm:py-12 space-y-5">
-              <div className="flex items-center gap-3.5">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden border border-cyan-400/60 bg-black shrink-0 shadow-[0_0_20px_rgba(0,212,255,0.25)]">
+            <div className="container-page relative z-10 py-8 sm:py-11">
+              <div className="flex items-center gap-3.5 sm:gap-5">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border-2 border-cyan-400/60 bg-black shrink-0 shadow-[0_0_24px_rgba(0,212,255,0.28)]">
                   <img
                     src="/images/events/rabinjathon-name-logo.jpeg"
                     alt="Rabinjathon"
+                    loading="eager"
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="text-[10px] sm:text-[11px] font-mono text-cyan-400 uppercase tracking-widest font-bold">
-                    Official Arena Showcase
+                    Official Showcase Hub
                   </div>
-                  <h1 className="font-display text-xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
+                  <h1 className="font-display text-lg sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight leading-tight">
                     RABINJATHON : PRIME EDITION 1.O
                   </h1>
                 </div>
               </div>
-
-              {rabinjathonOpen && (
-                <div className="space-y-3 pt-1">
-                  {/* Main 2 Tabs */}
-                  <div className="inline-flex flex-wrap p-1 rounded-2xl bg-black/85 border border-zinc-800 backdrop-blur-md gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setTab('teams')}
-                      className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                        tab === 'teams'
-                          ? 'bg-cyan-400 text-black shadow-[0_0_16px_rgba(0,212,255,0.35)]'
-                          : 'text-zinc-400 hover:text-white'
-                      }`}
-                    >
-                      <Users size={15} />
-                      <span>Participating Teams</span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
-                          tab === 'teams' ? 'bg-black/15 text-black' : 'bg-zinc-800 text-zinc-300'
-                        }`}
-                      >
-                        {participatingTeams.length}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setTab('winners')}
-                      className={`inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                        tab === 'winners'
-                          ? 'bg-amber-400 text-black shadow-[0_0_16px_rgba(245,158,11,0.35)]'
-                          : 'text-zinc-400 hover:text-white'
-                      }`}
-                    >
-                      <Trophy size={15} />
-                      <span>Round Winners</span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
-                          tab === 'winners' ? 'bg-black/15 text-black' : 'bg-zinc-800 text-zinc-300'
-                        }`}
-                      >
-                        {winners.length}
-                      </span>
-                    </button>
-                  </div>
-
-                  {/* Special MEDIA button right below the tabs */}
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setTab('media')}
-                      className={`inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs sm:text-sm font-mono font-extrabold uppercase tracking-wider border transition-all cursor-pointer ${
-                        tab === 'media'
-                          ? 'bg-gradient-to-r from-rose-500 to-cyan-500 text-white border-transparent shadow-[0_0_22px_rgba(244,63,94,0.4)]'
-                          : 'bg-black/80 text-rose-300 border-rose-500/45 hover:border-rose-400 hover:text-white shadow-[0_0_14px_rgba(244,63,94,0.18)]'
-                      }`}
-                    >
-                      <Film size={15} />
-                      <span>Media</span>
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           </section>
+
+          {/* ── UNIFIED 3-TAB BAR (Participating Teams | Round Winners | Media) ── */}
+          <div className="border-b border-zinc-800/80 bg-[#050811]">
+            <div className="container-page">
+              <div className="grid grid-cols-3 gap-1.5 sm:flex sm:gap-2 py-2.5">
+                <button
+                  type="button"
+                  onClick={() => setTab('teams')}
+                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition-all cursor-pointer ${
+                    tab === 'teams'
+                      ? 'bg-cyan-400 text-black shadow-[0_0_16px_rgba(0,212,255,0.35)]'
+                      : 'bg-black/60 text-zinc-400 border border-zinc-800/80 hover:text-white hover:border-zinc-700'
+                  }`}
+                >
+                  <Users size={14} className="shrink-0" />
+                  <span className="truncate">
+                    <span className="hidden sm:inline">Participating </span>Teams
+                  </span>
+                  <span
+                    className={`hidden sm:inline-block px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                      tab === 'teams' ? 'bg-black/15 text-black' : 'bg-zinc-800 text-zinc-300'
+                    }`}
+                  >
+                    {participatingTeams.length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab('winners')}
+                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition-all cursor-pointer ${
+                    tab === 'winners'
+                      ? 'bg-amber-400 text-black shadow-[0_0_16px_rgba(245,158,11,0.35)]'
+                      : 'bg-black/60 text-zinc-400 border border-zinc-800/80 hover:text-white hover:border-zinc-700'
+                  }`}
+                >
+                  <Trophy size={14} className="shrink-0" />
+                  <span className="truncate">
+                    <span className="hidden sm:inline">Round </span>Winners
+                  </span>
+                  <span
+                    className={`hidden sm:inline-block px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                      tab === 'winners' ? 'bg-black/15 text-black' : 'bg-zinc-800 text-zinc-300'
+                    }`}
+                  >
+                    {winners.length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab('media')}
+                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition-all cursor-pointer ${
+                    tab === 'media'
+                      ? 'bg-gradient-to-r from-rose-500 to-cyan-500 text-white shadow-[0_0_18px_rgba(244,63,94,0.38)]'
+                      : 'bg-black/60 text-rose-300 border border-rose-500/35 hover:text-white hover:border-rose-400'
+                  }`}
+                >
+                  <Film size={14} className="shrink-0" />
+                  <span className="uppercase tracking-wide font-mono">Media</span>
+                </button>
+              </div>
+            </div>
+          </div>
 
           {/* Main Tab Content */}
           <div className="container-page py-8 sm:py-10 space-y-12">
@@ -295,7 +293,6 @@ function ExploreInner() {
                 <span className="text-xs font-mono">Loading live data…</span>
               </div>
             ) : tab === 'media' ? (
-              /* ── MEDIA TAB (EMPTY FOR NOW) ── */
               media.length === 0 ? (
                 <div className="max-w-xl mx-auto py-16 px-6 rounded-3xl bg-[#050811] border border-dashed border-rose-500/35 text-center space-y-4">
                   <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 mx-auto">
@@ -326,7 +323,6 @@ function ExploreInner() {
                 </div>
               )
             ) : tab === 'winners' ? (
-              /* ── ROUND WINNERS TAB ── */
               winners.length === 0 ? (
                 <div className="max-w-xl mx-auto py-16 px-6 rounded-3xl bg-[#050811] border border-dashed border-amber-500/30 text-center space-y-4">
                   <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto">
@@ -381,7 +377,6 @@ function ExploreInner() {
                 </div>
               )
             ) : (
-              /* ── PARTICIPATING TEAMS TAB (excludes RABINJA SQUAD) ── */
               <div className="space-y-6">
                 <div className="relative max-w-md">
                   <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-cyan-400 pointer-events-none" />
@@ -488,7 +483,7 @@ function ExploreInner() {
                   <div className="flex items-center gap-4 min-w-0">
                     <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-cyan-400/70 bg-black shrink-0 shadow-[0_0_20px_rgba(0,212,255,0.3)]">
                       <img
-                        src={officialSquad?.logo_url || '/logo.png'}
+                        src={officialSquad?.logo_url || '/logo-sm.webp'}
                         alt="RABINJA SQUAD"
                         className="w-full h-full object-cover"
                       />

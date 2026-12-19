@@ -28,7 +28,15 @@ export function Footer() {
           <div className="md:col-span-2 space-y-4">
             <Link href="/" className="flex items-center gap-3 w-fit">
               <div className="w-10 h-10 rounded-xl overflow-hidden border border-cyan-400/50 bg-black shrink-0">
-                <img src="/logo.png" alt="RABINJA Projex" className="w-full h-full object-cover" />
+                <img
+                  src="/logo-sm.webp"
+                  alt="RABINJA Projex"
+                  width={40}
+                  height={40}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div>
                 <div className="font-display font-bold text-lg leading-tight text-white">RABINJA SQUAD</div>

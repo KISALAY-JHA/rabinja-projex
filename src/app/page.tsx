@@ -185,11 +185,18 @@ export default function HomePage() {
           className="group rounded-3xl bg-gradient-to-r from-[#061226] via-[#050811] to-black border border-cyan-500/25 hover:border-cyan-400/60 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 transition-all"
         >
           <div className="flex items-center gap-5">
-            <img
-              src="/images/anime/nex-coming-soon.jpg"
-              alt="NEX AI"
-              className="w-20 h-20 rounded-full object-cover border border-cyan-400/50 shrink-0 shadow-[0_0_25px_rgba(0,212,255,0.25)]"
-            />
+            <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-cyan-400/60 shrink-0 shadow-[0_0_25px_rgba(0,212,255,0.3)] bg-black">
+              <video
+                src="/nex-ai.mp4"
+                poster="/images/anime/nex-coming-soon.jpg"
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="auto"
+                className="w-full h-full object-cover"
+              />
+            </div>
             <div>
               <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-cyan-400 uppercase font-bold">
                 <Sparkles size={12} /> NEX AI

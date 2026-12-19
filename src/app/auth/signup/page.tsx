@@ -113,7 +113,7 @@ export default function SignupPage() {
         <div className="p-6 sm:p-10 flex flex-col justify-center">
           <Link href="/" className="inline-flex items-center gap-2.5 mb-6 w-fit">
             <div className="w-9 h-9 rounded-xl overflow-hidden border border-cyan-400/50 bg-black shrink-0">
-              <img src="/logo.png" alt="RABINJA Projex" className="w-full h-full object-cover" />
+              <img src="/logo-sm.webp" alt="RABINJA Projex" width={36} height={36} loading="eager" className="w-full h-full object-cover" />
             </div>
             <div>
               <span className="font-display font-extrabold text-base text-white">RABINJA</span>

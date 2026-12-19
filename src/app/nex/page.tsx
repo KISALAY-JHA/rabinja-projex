@@ -7,11 +7,16 @@ export default function NexComingSoonPage() {
       <div className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full bg-cyan-500/10 blur-3xl" />
 
       <div className="relative z-10 max-w-md w-full space-y-6">
-        <div className="relative w-52 h-52 sm:w-64 sm:h-64 mx-auto rounded-full p-1 bg-gradient-to-b from-cyan-400/60 via-blue-600/30 to-transparent shadow-[0_0_60px_rgba(0,212,255,0.28)]">
-          <div className="w-full h-full rounded-full overflow-hidden bg-black border border-cyan-500/30">
-            <img
-              src="/images/anime/nex-coming-soon.jpg"
-              alt="NEX AI Core"
+        <div className="relative w-52 h-52 sm:w-64 sm:h-64 mx-auto rounded-full p-1 bg-gradient-to-b from-cyan-400/70 via-blue-600/40 to-transparent shadow-[0_0_60px_rgba(0,212,255,0.32)]">
+          <div className="w-full h-full rounded-full overflow-hidden bg-black border border-cyan-400/40">
+            <video
+              src="/nex-ai.mp4"
+              poster="/images/anime/nex-coming-soon.jpg"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
               className="w-full h-full object-cover"
             />
           </div>

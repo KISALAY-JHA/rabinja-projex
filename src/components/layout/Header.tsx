@@ -60,7 +60,16 @@ export function Header() {
             {/* Brand Logo */}
             <Link href="/" className="flex items-center gap-2 group shrink-0" id="header-logo">
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl overflow-hidden border border-cyan-400/60 shadow-[0_0_12px_rgba(0,212,255,0.35)] group-hover:scale-105 transition-transform bg-black shrink-0">
-                <img src="/logo.png" alt="RABINJA Projex" className="w-full h-full object-cover" />
+                <img
+                  src="/logo-sm.webp"
+                  alt="RABINJA Projex"
+                  width={32}
+                  height={32}
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div className="flex items-baseline">
                 <span className="font-display font-extrabold text-sm sm:text-base tracking-tight text-white uppercase">
